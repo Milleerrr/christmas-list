@@ -13,6 +13,15 @@ jobs:
   checks:
     name: PR Checks
     runs-on: ubuntu-latest
+    # drizzle.config.ts validates the whole environment through server/env.ts,
+    # so CI sets every variable from the repo's Actions secrets. A missing
+    # secret arrives as an empty string and fails that validation.
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
     steps:
       - name: Checkout
@@ -29,6 +38,19 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+
+      - name: Check migrations are consistent
+        run: pnpm exec drizzle-kit check
+
+      - name: Check migrations match the schema
+        run: |
+          pnpm db:generate
+          drift="$(git status --porcelain --untracked-files=all shared/db/migrations)"
+          if [[ -n "$drift" ]]; then
+            echo "::error::shared/db/schema has changes with no migration. Run pnpm db:generate and commit the result."
+            echo "$drift"
+            exit 1
+          fi
 
       - name: Lint
         run: pnpm run lint
