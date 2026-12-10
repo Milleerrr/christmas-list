@@ -10,8 +10,13 @@ import { user } from './schema'
  * Users are created by id; nothing signs in.
  */
 export function useTestDatabase() {
-  let dir: string
+  let dir: string | undefined
   let db: Db | undefined
+
+  function current(): Db {
+    if (!db) throw new Error('The test database is only available inside a test')
+    return db
+  }
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'christmas-list-test-'))
@@ -22,16 +27,16 @@ export function useTestDatabase() {
   afterEach(() => {
     db?.$client.close()
     db = undefined
-    rmSync(dir, { recursive: true, force: true })
+    if (dir) rmSync(dir, { recursive: true, force: true })
+    dir = undefined
   })
 
   return {
     get db(): Db {
-      if (!db) throw new Error('The test database is only available inside a test')
-      return db
+      return current()
     },
     createUser({ id, name }: { id: string, name: string }) {
-      this.db.insert(user).values({ id, name, email: `${id}@example.test` }).run()
+      current().insert(user).values({ id, name, email: `${id}@example.test` }).run()
     }
   }
 }
