@@ -144,9 +144,17 @@ async function signOut() {
             class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
           >
             <UCard class="transition-colors hover:bg-elevated/50">
-              <h2 class="text-lg font-semibold text-highlighted">
-                {{ person.ownerName }}
-              </h2>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-semibold text-highlighted">
+                  {{ person.ownerName }}
+                </h2>
+                <UBadge
+                  v-if="person.mine"
+                  label="Mine"
+                  color="primary"
+                  variant="subtle"
+                />
+              </div>
               <p class="text-sm text-muted">
                 {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
               </p>
