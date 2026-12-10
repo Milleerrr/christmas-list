@@ -1,9 +1,17 @@
-name: ci
+name: PR checks
 
-on: push
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
-  ci:
+  checks:
+    name: Lint, Knip, typecheck, test
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -29,6 +37,9 @@ jobs:
 
       - name: Lint
         run: pnpm run lint
+
+      - name: Knip
+        run: pnpm run knip
 
       - name: Typecheck
         run: pnpm run typecheck

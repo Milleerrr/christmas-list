@@ -27,11 +27,24 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
+  typescript: {
+    // Paths are relative to `.nuxt/tsconfig.node.json`. Puts root scripts and
+    // configs in a project so type-aware lint rules can check them.
+    nodeTsConfig: {
+      include: ['../drizzle.config.ts', '../vitest.config.ts', '../scripts/**/*.ts']
+    }
+  },
+
   eslint: {
     config: {
       stylistic: {
         commaDangle: 'never',
         braceStyle: '1tbs'
+      },
+      typescript: {
+        // Recommended type-checked rules, matching ai-pc-chatbot. Strict is a larger set.
+        strict: false,
+        tsconfigPath: './tsconfig.json'
       }
     }
   }

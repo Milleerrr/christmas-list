@@ -29,7 +29,7 @@ export function useTestDatabase() {
     db = undefined
 
     if (dir) rmSync(dir, { recursive: true, force: true })
-      
+
     dir = undefined
   })
 

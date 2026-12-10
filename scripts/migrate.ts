@@ -1,10 +1,11 @@
 // Runs pending Drizzle migrations against the SQLite file at DATABASE_URL
-// (default: .data/christmas-list.sqlite), with WAL mode enabled on it.
-import { databasePath, migrateDatabase, openDatabase } from '../server/db/client.ts'
+// with WAL mode enabled on it. Fails if the environment is invalid.
+import { migrateDatabase, openDatabase } from '../server/db/client.ts'
+import { env } from '../server/env.ts'
 
-const path = databasePath()
+const path = env().DATABASE_URL
 const db = openDatabase(path)
 migrateDatabase(db)
 const mode = db.$client.pragma('journal_mode', { simple: true })
 db.$client.close()
-console.log(`Migrated ${path} (journal_mode=${mode})`)
+console.log(`Migrated ${path} (journal_mode=${String(mode)})`)

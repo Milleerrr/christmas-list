@@ -5,24 +5,9 @@ import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 
-export const DEFAULT_DATABASE_PATH = '.data/christmas-list.sqlite'
-export const MIGRATIONS_FOLDER = fileURLToPath(new URL('./migrations', import.meta.url))
+const MIGRATIONS_FOLDER = fileURLToPath(new URL('./migrations', import.meta.url))
 
 export type Db = ReturnType<typeof openDatabase>
-
-/**
- * The SQLite file path from `DATABASE_URL`, or the project-local default.
- * Accepts a plain path or a `file:` URL; any other scheme is refused.
- */
-export function databasePath(env: NodeJS.ProcessEnv = process.env): string {
-  const value = env.DATABASE_URL?.trim()
-  if (!value) return DEFAULT_DATABASE_PATH
-  if (value.startsWith('file:')) return value.startsWith('file://') ? fileURLToPath(value) : value.slice('file:'.length)
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) {
-    throw new Error(`DATABASE_URL must be a SQLite file path, got: ${value}`)
-  }
-  return value
-}
 
 /**
  * Opens (creating if needed) the SQLite file with WAL mode and foreign keys on.

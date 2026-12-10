@@ -1,4 +1,5 @@
-import { databasePath, openDatabase, type Db } from '../db/client'
+import { openDatabase, type Db } from '../db/client'
+import { env } from '../env'
 
 let db: Db | undefined
 
@@ -7,6 +8,6 @@ let db: Db | undefined
  * request. SQLite is an in-process file, so there is no pool (ADR-0001).
  */
 export function useDb(): Db {
-  db ??= openDatabase(databasePath())
+  db ??= openDatabase(env().DATABASE_URL)
   return db
 }
