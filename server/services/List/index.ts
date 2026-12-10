@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { createError } from 'h3'
-import type { CreatedList, ListSummary } from '#shared/types/list'
+import type { CreatedList, ListSummary, ListView } from '#shared/types/list'
 import { alwaysOfferedYears } from '#shared/utils/christmas-year'
 import { list } from '../../../shared/db/schema'
 import { Service } from '../Service'
@@ -16,6 +16,35 @@ export class ListService extends Service {
 
     if (!row) throw createError({ status: 409, message: `You already have a list for ${year}` })
 
+    return row
+  }
+
+  /** The **List owner** of `listId`, or a 404 when there is no such **List**. */
+  async ownerId(listId: string): Promise<string> {
+    return (await this.find(listId)).ownerId
+  }
+
+  /** `listId` as any signed-in **User** opens it: the owner's name and the **Wish**es. */
+  async read(viewerId: string, listId: string): Promise<ListView> {
+    const { id, year, ownerId } = await this.find(listId)
+    const [owner] = await this.services.users.people([ownerId])
+    if (!owner) throw createError({ status: 404, message: 'Unknown list' })
+
+    return {
+      id,
+      year,
+      ownerName: owner.name,
+      mine: ownerId === viewerId,
+      wishes: await this.services.wishes.forList(id)
+    }
+  }
+
+  private async find(listId: string) {
+    const row = await this.db.query.list.findFirst({
+      columns: { id: true, year: true, ownerId: true },
+      where: eq(list.id, listId)
+    })
+    if (!row) throw createError({ status: 404, message: 'Unknown list' })
     return row
   }
 
@@ -41,14 +70,15 @@ export class ListService extends Service {
       (await this.services.users.people(rows.map(row => row.ownerId))).map(person => [person.id, person.name])
     )
 
-    const summaries = rows.flatMap(({ id, ownerId }): ListSummary[] => {
+    const summaries = await Promise.all(rows.map(async ({ id, ownerId }): Promise<ListSummary[]> => {
       const ownerName = names.get(ownerId)
       // An owner deleted since the lists were read takes their List with them.
       if (ownerName === undefined) return []
-      // Wishes arrive with #8; until then every List has none.
-      return [ownerId === viewerId ? { id, ownerName, mine: true, wishCount: 0 } : { id, ownerName, mine: false }]
-    })
+      return [ownerId === viewerId
+        ? { id, ownerName, mine: true, wishCount: await this.services.wishes.count(id) }
+        : { id, ownerName, mine: false }]
+    }))
 
-    return summaries.sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))
+    return summaries.flat().sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))
   }
 }

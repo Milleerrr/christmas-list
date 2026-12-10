@@ -139,17 +139,22 @@ async function signOut() {
           v-for="person in people"
           :key="person.id"
         >
-          <UCard>
-            <h2 class="text-lg font-semibold text-highlighted">
-              {{ person.ownerName }}
-            </h2>
-            <p
-              v-if="person.mine"
-              class="text-sm text-muted"
-            >
-              {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
-            </p>
-          </UCard>
+          <NuxtLink
+            :to="`/lists/${person.id}`"
+            class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <UCard class="transition-colors hover:bg-elevated/50">
+              <h2 class="text-lg font-semibold text-highlighted">
+                {{ person.ownerName }}
+              </h2>
+              <p
+                v-if="person.mine"
+                class="text-sm text-muted"
+              >
+                {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
+              </p>
+            </UCard>
+          </NuxtLink>
         </li>
       </ul>
     </UContainer>

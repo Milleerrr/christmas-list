@@ -100,4 +100,54 @@ describe('lists', () => {
       { id: ann.id, ownerName: 'Ann', mine: false }
     ])
   })
+
+  test('another user opens a list and sees its owner and every wish field', async () => {
+    testDb.createUser({ id: 'ann', name: 'Ann' })
+    testDb.createUser({ id: 'bob', name: 'Bob' })
+    const { lists, wishes } = createService({ db: testDb.db })
+    const list = await lists.create('ann', 2026)
+    const shoes = await wishes.add('ann', list.id, {
+      title: 'Running shoes',
+      link: 'https://shop.example/shoes',
+      size: 'UK 7',
+      colour: 'Navy',
+      quantity: '1 pair',
+      notes: 'The wide fit'
+    })
+    const socks = await wishes.add('ann', list.id, { title: 'Socks' })
+
+    await expect(lists.read('bob', list.id)).resolves.toEqual({
+      id: list.id,
+      year: 2026,
+      ownerName: 'Ann',
+      mine: false,
+      wishes: [shoes, socks]
+    })
+    await expect(lists.read('ann', list.id)).resolves.toMatchObject({ mine: true, wishes: [shoes, socks] })
+  })
+
+  test('opening a list that does not exist is a 404', async () => {
+    testDb.createUser({ id: 'ann', name: 'Ann' })
+    const { lists } = createService({ db: testDb.db })
+
+    await expect(lists.read('ann', 'nope')).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  test('the owner\'s home summary counts the wishes on their list for that year', async () => {
+    testDb.createUser({ id: 'ann', name: 'Ann' })
+    testDb.createUser({ id: 'bob', name: 'Bob' })
+    const { lists, wishes } = createService({ db: testDb.db })
+    const ann = await lists.create('ann', 2026)
+    const bob = await lists.create('bob', 2026)
+    const annNextYear = await lists.create('ann', 2027)
+    await wishes.add('ann', ann.id, { title: 'Socks' })
+    await wishes.add('ann', ann.id, { title: 'Scarf' })
+    await wishes.add('ann', annNextYear.id, { title: 'Hat' })
+    await wishes.add('bob', bob.id, { title: 'Book' })
+
+    await expect(lists.people('ann', 2026)).resolves.toEqual([
+      { id: ann.id, ownerName: 'Ann', mine: true, wishCount: 2 },
+      { id: bob.id, ownerName: 'Bob', mine: false }
+    ])
+  })
 })
