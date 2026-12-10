@@ -41,12 +41,12 @@ export class ListService extends Service {
       (await this.services.users.people(rows.map(row => row.ownerId))).map(person => [person.id, person.name])
     )
 
-    const summaries = rows.map(({ id, ownerId }): ListSummary => {
+    const summaries = rows.flatMap(({ id, ownerId }): ListSummary[] => {
       const ownerName = names.get(ownerId)
-      // The foreign key deletes a List with its owner, so a missing name is a bug.
-      if (ownerName === undefined) throw new Error(`List ${id} has no owner ${ownerId}`)
+      // An owner deleted since the lists were read takes their List with them.
+      if (ownerName === undefined) return []
       // Wishes arrive with #8; until then every List has none.
-      return ownerId === viewerId ? { id, ownerName, mine: true, wishCount: 0 } : { id, ownerName, mine: false }
+      return [ownerId === viewerId ? { id, ownerName, mine: true, wishCount: 0 } : { id, ownerName, mine: false }]
     })
 
     return summaries.sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))

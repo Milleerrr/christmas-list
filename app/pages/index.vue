@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { authClient, clearAuthSession } from '~/lib/auth-client'
-import { christmasYearSchema, CURRENT_CHRISTMAS_YEAR } from '#shared/utils/christmas-year'
+import { christmasYearQuerySchema, CURRENT_CHRISTMAS_YEAR } from '#shared/utils/christmas-year'
 
 const route = useRoute()
 const toast = useToast()
@@ -10,7 +10,7 @@ const { data: viewer } = await useFetch('/api/viewer')
 // The selected Christmas year lives in the URL, so a reload or a shared link keeps it.
 const year = computed<number>({
   get: () => {
-    const parsed = christmasYearSchema.safeParse(route.query.year)
+    const parsed = christmasYearQuerySchema.safeParse(route.query.year)
     return parsed.success ? parsed.data : CURRENT_CHRISTMAS_YEAR
   },
   set: (value) => {
@@ -19,7 +19,10 @@ const year = computed<number>({
 })
 
 const { data: years, refresh: refreshYears } = await useFetch('/api/years')
-const { data: people, refresh: refreshPeople } = await useFetch('/api/lists', { query: { year } })
+const { data: people, status: peopleStatus, refresh: refreshPeople } = await useFetch('/api/lists', { query: { year } })
+
+// While a year switch is loading, `people` still holds the previous year.
+const loaded = computed(() => peopleStatus.value === 'success')
 
 const yearItems = computed(() => {
   const offered = new Set([...(years.value ?? []), year.value])
@@ -28,9 +31,10 @@ const yearItems = computed(() => {
 
 const mine = computed(() => people.value?.find(person => person.mine))
 
-// Skipping the invitation lasts for this visit, per year.
-const skippedYears = useState<number[]>('skipped-list-invitations', () => [])
-const inviting = computed(() => people.value && !mine.value && !skippedYears.value.includes(year.value))
+// Skipping the invitation lasts while the home view stays open, per year.
+// It lives on the page, so signing out drops it.
+const skippedYears = ref<number[]>([])
+const inviting = computed(() => loaded.value && !mine.value && !skippedYears.value.includes(year.value))
 
 function skipInvitation() {
   skippedYears.value = [...skippedYears.value, year.value]
@@ -107,8 +111,24 @@ async function signOut() {
         ]"
       />
 
+      <UAlert
+        v-if="peopleStatus === 'error'"
+        title="Could not load the lists"
+        description="Please reload the page."
+        icon="i-lucide-circle-alert"
+        color="error"
+        variant="subtle"
+      />
+
       <p
-        v-if="people && people.length === 0"
+        v-else-if="!loaded"
+        class="text-muted"
+      >
+        Loading…
+      </p>
+
+      <p
+        v-else-if="people?.length === 0"
         class="text-muted"
       >
         Nobody has a list for {{ year }} yet.
