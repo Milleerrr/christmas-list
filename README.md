@@ -1,64 +1,30 @@
-# Nuxt Starter Template
+# Christmas lists
 
-[![Nuxt UI](https://img.shields.io/badge/Made%20with-Nuxt%20UI-00DC82?logo=nuxt&labelColor=020420)](https://ui.nuxt.com)
-
-Use this template to get started with [Nuxt UI](https://ui.nuxt.com) quickly.
-
-- [Live demo](https://starter-template.nuxt.dev/)
-- [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
-
-<a href="https://starter-template.nuxt.dev/" target="_blank">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png">
-    <img alt="Nuxt Starter Template" src="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png" width="830" height="466">
-  </picture>
-</a>
-
-> The starter template for Vue is on https://github.com/nuxt-ui-templates/starter-vue.
-
-## Quick Start
-
-```bash [Terminal]
-npm create nuxt@latest -- -t ui
-```
-
-## Deploy your own
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=starter&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fstarter&demo-image=https%3A%2F%2Fui.nuxt.com%2Fassets%2Ftemplates%2Fnuxt%2Fstarter-dark.png&demo-url=https%3A%2F%2Fstarter-template.nuxt.dev%2F&demo-title=Nuxt%20Starter%20Template&demo-description=A%20minimal%20template%20to%20get%20started%20with%20Nuxt%20UI.)
+A private place for people to write what they want for Christmas, and for everyone else to coordinate buying it without spoiling the surprise. See `docs/specs/spec.md` and `GLOSSARY.md`.
 
 ## Setup
 
-Make sure to install the dependencies:
-
 ```bash
 pnpm install
+cp .env.example .env   # required; there are no defaults
+pnpm db:migrate        # creates .data/christmas-list.sqlite with WAL mode on
+pnpm dev               # http://localhost:3000
 ```
 
-## Development Server
+## Database
 
-Start the development server on `http://localhost:3000`:
+One SQLite file through Drizzle (see `docs/adr/0001-sqlite-in-the-app-process.md`). `DATABASE_URL` is the file path and is required (`.env.example` uses `.data/christmas-list.sqlite`).
+
+- `pnpm db:generate` generates a migration from `server/db/schema.ts` into `server/db/migrations`.
+- `pnpm db:migrate` applies pending migrations and enables WAL mode.
+
+## Checks
 
 ```bash
-pnpm dev
+pnpm lint        # ESLint, zero warnings
+pnpm knip        # unused files, exports, and dependencies
+pnpm typecheck
+pnpm test   # service tests, each against a fresh SQLite file
 ```
 
-## Production
-
-Build the application for production:
-
-```bash
-pnpm build
-```
-
-Locally preview production build:
-
-```bash
-pnpm preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
-
-## Renovate integration
-
-Install [Renovate GitHub app](https://github.com/apps/renovate/installations/select_target) on your repository and you are good to go.
+The pre-commit hook (Husky) runs `pnpm knip` and ESLint on staged files.

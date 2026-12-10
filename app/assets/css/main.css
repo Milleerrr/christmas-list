@@ -27,15 +27,6 @@
     --ui-text-muted: var(--ui-color-neutral-600);
     --ui-text-highlighted: var(--ui-color-neutral-950);
     --ui-border-muted: color-mix(in oklab, var(--ui-color-neutral-100), var(--ui-color-neutral-200));
-
-    --code-keyword: #7C3AED;
-    --code-function: #2563EB;
-    --code-attribute: #BE185D;
-    --code-string: var(--ui-color-neutral-700);
-    --code-highlight: color-mix(in oklab, var(--ui-color-neutral-950) 4%, transparent);
-
-    --file-typescript: #2563EB;
-    --file-vue: #15803D;
   }
 
   .dark {
@@ -46,14 +37,5 @@
     --ui-text-muted: var(--ui-color-neutral-400);
     --ui-text-highlighted: var(--ui-color-neutral-50);
     --ui-border-muted: color-mix(in oklab, var(--ui-color-neutral-900), var(--ui-color-neutral-800));
-
-    --code-keyword: #C4B5FD;
-    --code-function: #93C5FD;
-    --code-attribute: #F9A8D4;
-    --code-string: var(--ui-color-neutral-300);
-    --code-highlight: rgb(255 255 255 / 4%);
-
-    --file-typescript: #60A5FA;
-    --file-vue: #4ADE80;
   }
 }
