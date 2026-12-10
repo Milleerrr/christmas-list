@@ -19,6 +19,7 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 5. As a Google user, I want my Google name to be my display name, so that I do not type it again.
 6. As a returning person, I want the same email from Google and from a password to be one user, so that I do not end up with two lists.
 7. As an email-and-password user, I want to reset a forgotten password by email, so that I am not locked out.
+7a. As an email-and-password user, I want to confirm my email with a one-time code before I can sign in, so that nobody can sign up with my address and later share my Google sign-in.
 8. As a Google user, I want to keep signing in with Google, so that I never have to set a password.
 9. As a signed-in user, I want a Christmas year switcher, so that I can look at 2025, 2026, 2027, or any other year that already has a list.
 10. As a signed-in user, I want the switcher to always offer 2026 and 2027, so that I can start a list for the current or next Christmas before anyone else has.
@@ -67,22 +68,22 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 
 - One Nuxt application, installed and run with pnpm, with the interface built from Nuxt UI. Server routes are a thin adapter. There is no monorepo and no tRPC.
 - The stock starter page that ships with the UI template is replaced by this product. Login, the year switcher, "You're getting", and the lists are the screens.
-- Better Auth provides Google and email-and-password sign-in, and the password-reset flow. The same email is one user. Sending the reset email needs a transactional email provider. Google is the login people are expected to use. Better Auth stays outside the lists module. The module receives a user id.
+- Better Auth provides Google and email-and-password sign-in, email verification, and the password-reset flow. The same email is one user. Google verifies the email itself. An email-and-password user confirms their email with a one-time code (Better Auth's email OTP plugin) before they can sign in, and a Google sign-in only links to a password user whose email is verified. The verification code and the password reset are the only emails, and both need a transactional email provider. Google is the login people are expected to use. Better Auth stays outside the domain services. They receive a user id.
 - Persistence is one SQLite file through Drizzle, as recorded in the SQLite decision. Locally the file sits in the project. On Railway it sits on a volume mounted for the single replica, with WAL mode and volume backups. Migrations are Drizzle migrations. Schema types stay portable: text ids, integer timestamps, integer booleans.
-- The lists module is the only domain seam. It owns lists, wishes, and claims. Its public behavior is: create a list for a user and year, add, edit, and delete a wish, claim, join, set status, set note, release, read a list for a viewer, and read "You're getting" for a viewer and year. Pages and routes call that module and do not reimplement the rules.
+- The domain lives in three services, one folder each under `server/services/` (see its README): `List/` creates a list for a user and year, reads a list for a viewer, and lists the Christmas years. `Wish/` adds, edits, and deletes a wish. `Claim/` claims, joins, sets status, sets note, releases, and reads "You're getting" for a viewer and year. A service reaches the others through `this.services` rather than reading their tables, so each rule has one home. Pages and routes call these services and do not reimplement the rules.
 - A list is unique per user per Christmas year. A claim is unique per user per wish. A wish stores title (required), link, size, colour, quantity, and notes. Quantity is stored as written. It does not generate claim slots. There is no price.
 - Deleting a wish is a soft delete. The owner always can do it. The confirmation copy does not depend on whether any claim exists. Suggested words: be aware that someone might already have claimed this item. The owner has no archive. Claimers still see the wish on "You're getting" as removed, including the title and who it was for. The details they need in order to stop buying it stay on that row.
 - Reading a list as its owner returns wishes and wish fields only. Reading it as anyone else returns wishes plus each claim's user, status, and note. "You're getting" returns only claims held by the viewer, for that year, including removed wishes, and never wishes from the viewer's own list.
 - A user cannot claim or join a wish on their own list. A second claim by the same user on the same wish is rejected. Release deletes that user's claim only. Status changes apply only to the caller's claim. Editing a wish does not drop claims.
-- The year switcher lists every Christmas year that has at least one list, and always includes 2026 and 2027.
+- The year switcher lists every Christmas year that has at least one list, and always includes the current calendar year and the next one.
 - Wishes are returned in insertion order.
 - The deploy target is one Railway service. A Google OAuth client and the email provider are configuration for that deploy, not product behavior.
 
 ## Testing Decisions
 
-A good test exercises the lists module from the outside against a real SQLite file. It creates users by id, calls the module, and asserts what came back or what was refused. It does not inspect queries, Vue components, or route handlers, and it does not sign in through Better Auth.
+A good test exercises a service from the outside against a real SQLite file. It creates users by id, calls the service, and asserts what came back or what was refused. It does not inspect queries, Vue components, or route handlers, and it does not sign in through Better Auth.
 
-The lists module is the module under test. The repo has no existing tests to copy.
+The `List`, `Wish`, and `Claim` services are under test, each with a test file next to it. `server/services/User/user.test.ts` shows the pattern: `useTestDatabase()` and `createService({ db })`.
 
 Cover at least:
 
@@ -100,7 +101,7 @@ Cover at least:
 
 - Families, family tags, invites, join codes, join requests, and family admins. v1 is one shared space of users.
 - Guest or public pages. A link while signed out leads to login.
-- An inbox, toasts-as-a-feed, or email when a wish is added, joined, ordered, delivered, or removed. Password reset is the only email.
+- An inbox, toasts-as-a-feed, or email when a wish is added, joined, ordered, delivered, or removed. The email verification code and password reset are the only emails.
 - Pasting an Apple Notes or WhatsApp dump to create wishes.
 - A price field, photos, and comments beyond the claim note.
 - An archive or trash view for the list owner.
@@ -115,4 +116,4 @@ Changing a display name after sign-up was not decided. Sign-up sets it, from the
 
 The delete warning is always the same sentence, including on a wish nobody has claimed.
 
-The app is being built in December 2026. The year switcher treats 2026 as the current Christmas and 2027 as the next one.
+The current Christmas is the current calendar year, so the app opens on next year's Christmas from 1 January.
