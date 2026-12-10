@@ -56,7 +56,6 @@ function revert(event: KeyboardEvent) {
     variant="ghost"
     :aria-label="label"
     :placeholder="placeholder"
-    :loading="saving"
     class="w-full"
     @blur="commit"
     @keydown.enter="($event.target as HTMLInputElement).blur()"
