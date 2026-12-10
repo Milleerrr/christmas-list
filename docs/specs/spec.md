@@ -75,7 +75,7 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 - Deleting a wish is a soft delete. The owner always can do it. The confirmation copy does not depend on whether any claim exists. Suggested words: be aware that someone might already have claimed this item. The owner has no archive. Claimers still see the wish on "You're getting" as removed, including the title and who it was for. The details they need in order to stop buying it stay on that row.
 - Reading a list as its owner returns wishes and wish fields only. Reading it as anyone else returns wishes plus each claim's user, status, and note. "You're getting" returns only claims held by the viewer, for that year, including removed wishes, and never wishes from the viewer's own list.
 - A user cannot claim or join a wish on their own list. A second claim by the same user on the same wish is rejected. Release deletes that user's claim only. Status changes apply only to the caller's claim. Editing a wish does not drop claims.
-- The year switcher lists every Christmas year that has at least one list, and always includes 2026 and 2027.
+- The year switcher lists every Christmas year that has at least one list, and always includes the current calendar year and the next one.
 - Wishes are returned in insertion order.
 - The deploy target is one Railway service. A Google OAuth client and the email provider are configuration for that deploy, not product behavior.
 
@@ -116,4 +116,4 @@ Changing a display name after sign-up was not decided. Sign-up sets it, from the
 
 The delete warning is always the same sentence, including on a wish nobody has claimed.
 
-The app is being built in December 2026. The year switcher treats 2026 as the current Christmas and 2027 as the next one.
+The current Christmas is the current calendar year, so the app opens on next year's Christmas from 1 January.

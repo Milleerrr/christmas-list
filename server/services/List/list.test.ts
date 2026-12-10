@@ -1,8 +1,18 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import createService from '../createService'
 import { useTestDatabase } from '../../db/test-database'
 
 const testDb = useTestDatabase()
+
+/** Pins the clock to `iso`, faking only `Date` so the database is unaffected. */
+function setToday(iso: string) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(iso))
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('lists', () => {
   test('rejects a second list for the same user and year', async () => {
@@ -31,13 +41,22 @@ describe('lists', () => {
     await expect(lists.create('ann', 2027)).resolves.toMatchObject({ year: 2027 })
   })
 
-  test('offers 2026 and 2027 when nobody has a list', async () => {
+  test('offers this year and next when nobody has a list', async () => {
+    setToday('2026-12-10T12:00:00')
     const { lists } = createService({ db: testDb.db })
 
     await expect(lists.years()).resolves.toEqual([2026, 2027])
   })
 
-  test('offers every year with a list, plus 2026 and 2027, once each and in order', async () => {
+  test('moves on to the next pair of years at New Year', async () => {
+    setToday('2027-01-01T12:00:00')
+    const { lists } = createService({ db: testDb.db })
+
+    await expect(lists.years()).resolves.toEqual([2027, 2028])
+  })
+
+  test('offers every year with a list, plus this year and next, once each and in order', async () => {
+    setToday('2026-12-10T12:00:00')
     testDb.createUser({ id: 'ann', name: 'Ann' })
     testDb.createUser({ id: 'bob', name: 'Bob' })
     const { lists } = createService({ db: testDb.db })

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { createError } from 'h3'
 import type { CreatedList, ListSummary } from '#shared/types/list'
-import { ALWAYS_OFFERED_YEARS } from '#shared/utils/christmas-year'
+import { alwaysOfferedYears } from '#shared/utils/christmas-year'
 import { list } from '../../../shared/db/schema'
 import { Service } from '../Service'
 
@@ -19,10 +19,10 @@ export class ListService extends Service {
     return row
   }
 
-  /** Every **Christmas year** the switcher offers: each year with a **List**, plus 2026 and 2027. Oldest first. */
+  /** Every **Christmas year** the switcher offers: each year with a **List**, plus the current and next. Oldest first. */
   async years(): Promise<number[]> {
     const rows = await this.db.selectDistinct({ year: list.year }).from(list)
-    const years = new Set([...ALWAYS_OFFERED_YEARS, ...rows.map(row => row.year)])
+    const years = new Set([...alwaysOfferedYears(), ...rows.map(row => row.year)])
 
     return [...years].sort((a, b) => a - b)
   }

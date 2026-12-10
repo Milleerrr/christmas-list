@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { authClient, clearAuthSession } from '~/lib/auth-client'
-import { christmasYearQuerySchema, CURRENT_CHRISTMAS_YEAR } from '#shared/utils/christmas-year'
+import { christmasYearQuerySchema, currentChristmasYear } from '#shared/utils/christmas-year'
 
 const route = useRoute()
 const toast = useToast()
 
 const { data: viewer } = await useFetch('/api/viewer')
 
-// The selected Christmas year lives in the URL, so a reload or a shared link keeps it.
+const currentYear = useState('current-christmas-year', () => currentChristmasYear())
+
 const year = computed<number>({
   get: () => {
     const parsed = christmasYearQuerySchema.safeParse(route.query.year)
-    return parsed.success ? parsed.data : CURRENT_CHRISTMAS_YEAR
+    return parsed.success ? parsed.data : currentYear.value
   },
   set: (value) => {
     void navigateTo({ query: { ...route.query, year: value } })
@@ -20,8 +21,6 @@ const year = computed<number>({
 
 const { data: years, refresh: refreshYears } = await useFetch('/api/years')
 const { data: people, status: peopleStatus, refresh: refreshPeople } = await useFetch('/api/lists', { query: { year } })
-
-// While a year switch is loading, `people` still holds the previous year.
 const loaded = computed(() => peopleStatus.value === 'success')
 
 const yearItems = computed(() => {
@@ -31,8 +30,6 @@ const yearItems = computed(() => {
 
 const mine = computed(() => people.value?.find(person => person.mine))
 
-// Skipping the invitation lasts while the home view stays open, per year.
-// It lives on the page, so signing out drops it.
 const skippedYears = ref<number[]>([])
 const inviting = computed(() => loaded.value && !mine.value && !skippedYears.value.includes(year.value))
 
