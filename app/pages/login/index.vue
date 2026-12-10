@@ -2,6 +2,7 @@
 import * as z from 'zod'
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 import { authClient, clearAuthSession } from '~/lib/auth-client'
+import { newPasswordSchema, PASSWORD_MIN_LENGTH } from '#shared/utils/password'
 
 const route = useRoute()
 const toast = useToast()
@@ -27,19 +28,27 @@ async function signInWithGoogle() {
   if (error) showError(error.message)
 }
 
-const credentialFields: AuthFormField[] = [{
+const emailField: AuthFormField = {
   name: 'email',
   type: 'email',
   label: 'Email',
   placeholder: 'Enter your email',
   required: true
-}, {
+}
+
+const passwordField: AuthFormField = {
   name: 'password',
   type: 'password',
   label: 'Password',
   placeholder: 'Enter your password',
   required: true
-}]
+}
+
+const newPasswordField: AuthFormField = {
+  ...passwordField,
+  placeholder: 'Choose a password',
+  help: `At least ${PASSWORD_MIN_LENGTH} characters. Tip: a few random words make a strong, memorable password.`
+}
 
 const displayNameField: AuthFormField = {
   name: 'name',
@@ -49,7 +58,9 @@ const displayNameField: AuthFormField = {
   required: true
 }
 
-const fields = computed(() => isSignUp.value ? [displayNameField, ...credentialFields] : credentialFields)
+const fields = computed(() => isSignUp.value
+  ? [displayNameField, emailField, newPasswordField]
+  : [emailField, passwordField])
 
 const providers = [{
   label: 'Google',
@@ -59,11 +70,12 @@ const providers = [{
 
 const signInSchema = z.object({
   email: z.email('Invalid email'),
-  password: z.string('Password is required').min(8, 'Must be at least 8 characters')
+  password: z.string('Password is required').min(1, 'Password is required')
 })
 
 const signUpSchema = signInSchema.extend({
-  name: z.string('Display name is required').trim().min(1, 'Display name is required')
+  name: z.string('Display name is required').trim().min(1, 'Display name is required'),
+  password: newPasswordSchema
 })
 
 const schema = computed(() => isSignUp.value ? signUpSchema : signInSchema)

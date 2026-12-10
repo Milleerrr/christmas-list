@@ -1,7 +1,9 @@
 import { betterAuth } from 'better-auth/minimal'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { haveIBeenPwned } from 'better-auth/plugins/haveibeenpwned'
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../shared/utils/password'
 import type { Db } from '../db/client'
-import { account, session, user, verification } from '../db/schema'
+import * as schema from '../../shared/db/schema'
 
 type Deps = {
   db: Db
@@ -14,7 +16,7 @@ export function createAuth(deps: Deps) {
   return betterAuth({
     database: drizzleAdapter(deps.db, {
       provider: 'sqlite',
-      schema: { user, session, account, verification }
+      schema
     }),
     baseURL: deps.baseURL,
     secret: deps.secret,
@@ -31,8 +33,15 @@ export function createAuth(deps: Deps) {
       }
     },
     emailAndPassword: {
-      enabled: true
+      enabled: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH
     },
+    plugins: [
+      haveIBeenPwned({
+        customPasswordCompromisedMessage: 'This password has appeared in a data breach. Please choose a different one.'
+      })
+    ],
     socialProviders: {
       google: deps.google
     },

@@ -9,7 +9,7 @@ describe('users', () => {
     testDb.createUser({ id: 'ann', name: 'Ann' })
     const { users } = createService({ db: testDb.db })
 
-    await expect(users.viewer('ann')).resolves.toEqual({ id: 'ann', displayName: 'Ann' })
+    await expect(users.viewer('ann')).resolves.toEqual({ id: 'ann', name: 'Ann', image: null, email: 'ann@example.test' })
   })
 
   test('refuses a user id it does not know', async () => {

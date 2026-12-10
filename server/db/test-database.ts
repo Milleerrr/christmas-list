@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach } from 'vitest'
 import { migrateDatabase, openDatabase, type Db } from './client'
-import { user } from './schema'
+import { user } from '../../shared/db/schema'
 
 /**
  * Gives each test a fresh, migrated SQLite file on disk.

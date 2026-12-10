@@ -48,7 +48,7 @@ export default withNuxt(
       '**/.output/**',
       '**/dist/**',
       '**/node_modules/**',
-      '**/server/db/migrations/**'
+      '**/shared/db/migrations/**'
     ]
   },
   {

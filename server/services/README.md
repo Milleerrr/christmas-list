@@ -18,8 +18,40 @@ Business logic lives here, one folder per domain concept (`User/`, later `List/`
    The return type flows through to `$fetch` / `useFetch` on the frontend.
 2. **Service method** in `server/services/<Concept>/index.ts`, on a class that extends `Service`. It takes already-parsed input and reads the database through `this.db`. It reaches other services through `this.services`. Register new classes in `server/services/index.ts`.
 3. **Expected failures** throw h3's `createError({ status: 404, message: 'Unknown user' })`, imported from `h3`. Anything else thrown is a bug: Nitro returns a 500 and hides the message in production.
-4. **Types the frontend also needs** (like `Viewer`) go in `shared/types/<concept>.ts`, which Nuxt auto-imports. Server code imports them explicitly from `#shared/types/<concept>`. If a form needs the same Zod schema as a route, move that schema to `shared/utils/`.
+4. **Response type** in `shared/types/<concept>.ts`, derived from the row type with `Pick` (see [Types](#types)). Annotate the service method with it. If a form needs the same Zod schema as a route, move that schema to `shared/utils/`.
 5. **Test** the service next to it (`<concept>.test.ts`) with `useTestDatabase()` and `createService({ db })`. Assert failures with `rejects.toMatchObject({ statusCode: 404 })`.
+
+6. **Frontend** calls the route with `useFetch('/api/<resource>')` or `$fetch`. Nitro infers the response type from the route, so a page needs no type import. Import the shared type only to name it, for example in a component's props.
+
+## Types
+
+There are two kinds, and the second is built from the first:
+
+- **Row types** sit next to their table in `shared/db/schema/`: `export type SelectUser = typeof user.$inferSelect`. Add `InsertUser` (`$inferInsert`) when something needs it.
+- **Response types** say what a route returns. They live in `shared/types/<concept>.ts` and pick from a row type, so a column's type changes in one place:
+
+  ```ts
+  export type Viewer = Pick<SelectUser, 'id' | 'name' | 'image' | 'email'>
+  ```
+
+  Pick only what the page needs. Never send a whole row, since some columns are private. To add or reshape a field, extend the picked type: `Pick<SelectList, 'id' | 'year'> & { ownerName: string }`.
+
+The service selects the same columns, so the row it reads is the response with no mapping:
+
+```ts
+async viewer(userId: string): Promise<Viewer> {
+  const row = await this.db.query.user.findFirst({
+    columns: { id: true, name: true, image: true, email: true },
+    where: eq(user.id, userId)
+  })
+  if (!row) throw createError({ status: 404, message: `Unknown user: ${userId}` })
+  return row
+}
+```
+
+If the two lists of columns drift, `return row` stops compiling. `db.query.<table>` covers reads. Writes, joins you shape yourself, and aggregates use `this.db.insert(…)`, `this.db.update(…)` and `this.db.select(…).from(…)`.
+
+Files in `shared/` never import from `app/` or `server/`. `shared/db/` holds the schema and migrations. The connection (`server/db/client.ts`) stays server-only.
 
 ## Transactions
 

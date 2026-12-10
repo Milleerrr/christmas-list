@@ -3,8 +3,8 @@ import { env } from './server/env'
 
 export default defineConfig({
   dialect: 'sqlite',
-  schema: './server/db/schema/index.ts',
-  out: './server/db/migrations',
+  schema: './shared/db/schema/index.ts',
+  out: './shared/db/migrations',
   dbCredentials: {
     url: env().DATABASE_URL
   }

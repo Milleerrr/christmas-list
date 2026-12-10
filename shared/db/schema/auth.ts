@@ -18,6 +18,8 @@ export const user = sqliteTable('user', {
     .notNull()
 })
 
+export type SelectUser = typeof user.$inferSelect
+
 export const session = sqliteTable(
   'session',
   {

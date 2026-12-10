@@ -17,10 +17,13 @@ async function signOut() {
         Christmas lists
       </h1>
       <div class="flex items-center gap-3">
-        <span
-          v-if="viewer"
-          class="text-muted"
-        >{{ viewer.displayName }}</span>
+        <template v-if="viewer">
+          <span class="text-muted">{{ viewer.name }}</span>
+          <UAvatar
+            :src="viewer.image ?? undefined"
+            :alt="viewer.name"
+          />
+        </template>
         <UButton
           label="Sign out"
           color="neutral"

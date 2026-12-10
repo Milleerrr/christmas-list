@@ -15,7 +15,7 @@ pnpm dev               # http://localhost:3000
 
 One SQLite file through Drizzle (see `docs/adr/0001-sqlite-in-the-app-process.md`). `DATABASE_URL` is the file path and is required (`.env.example` uses `.data/christmas-list.sqlite`).
 
-- `pnpm db:generate` generates a migration from `server/db/schema.ts` into `server/db/migrations`.
+- `pnpm db:generate` generates a migration from `shared/db/schema/` into `shared/db/migrations/`.
 - `pnpm db:migrate` applies pending migrations and enables WAL mode.
 
 ## Checks

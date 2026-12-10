@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
+import * as schema from '../../shared/db/schema/index.ts'
 
-const MIGRATIONS_FOLDER = fileURLToPath(new URL('./migrations', import.meta.url))
+const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../shared/db/migrations', import.meta.url))
 
 export type Db = ReturnType<typeof openDatabase>
 
@@ -26,7 +27,7 @@ export function openDatabase(path: string) {
     throw error
   }
 
-  return drizzle(sqlite)
+  return drizzle(sqlite, { schema })
 }
 
 /** Applies every pending Drizzle migration. */
