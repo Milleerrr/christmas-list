@@ -63,6 +63,12 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 48. As a claimer, I want no email and no separate inbox when a wish is added, joined, ordered, delivered, or removed, so that I catch up by opening the app.
 49. As a signed-in user, I want a past Christmas year to follow the same rules as the current one, so that 2025 is not a special read-only mode.
 50. As a signed-in user, I want another person's list for a year they have not created to be absent, so that empty people do not clutter the year.
+51. As a signed-in user, I want a list shown as a table with one row per wish and one column per field, so that I can scan sizes, colours, and links at a glance.
+52. As a list owner, I want to edit a wish by clicking its cell and typing, and to add a wish from an empty row at the bottom, so that keeping my list up to date feels like editing a spreadsheet.
+53. As a signed-in user who is not the owner, I want to filter a list by claimer, including "Me" and "Unclaimed", so that I can see what is still open or what someone is getting.
+54. As a signed-in user who is not the owner, I want to filter a list by status, so that I can see which wishes are ordered or delivered.
+55. As a list owner, I want no claimer or status columns or filters on my own list, so that the filter options cannot reveal who has claimed what.
+56. As a signed-in user, I want to filter "You're getting" by status, so that I can see what I still have to order.
 
 ## Implementation Decisions
 
