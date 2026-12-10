@@ -24,13 +24,17 @@ export function databasePath(env: NodeJS.ProcessEnv = process.env): string {
   return value
 }
 
-/** Opens (creating if needed) the SQLite file with WAL mode and foreign keys on. */
+/**
+ * Opens (creating if needed) the SQLite file with WAL mode and foreign keys on.
+ * A write that finds the file locked waits up to 5s before failing.
+ */
 export function openDatabase(path: string) {
   mkdirSync(dirname(resolve(path)), { recursive: true })
   const sqlite = new Database(path)
   try {
     sqlite.pragma('journal_mode = WAL')
     sqlite.pragma('foreign_keys = ON')
+    sqlite.pragma('busy_timeout = 5000')
   } catch (error) {
     sqlite.close()
     throw error

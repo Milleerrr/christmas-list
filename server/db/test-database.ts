@@ -27,7 +27,9 @@ export function useTestDatabase() {
   afterEach(() => {
     db?.$client.close()
     db = undefined
+
     if (dir) rmSync(dir, { recursive: true, force: true })
+      
     dir = undefined
   })
 
