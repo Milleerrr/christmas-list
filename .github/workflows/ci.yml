@@ -14,8 +14,10 @@ jobs:
     name: PR Checks
     runs-on: ubuntu-latest
     # drizzle.config.ts validates the whole environment through server/env.ts,
-    # so CI sets every variable from the repo's Actions secrets. A missing
-    # secret arrives as an empty string and fails that validation.
+    # so CI reads every variable from the `prod` environment's secrets. Secrets
+    # on an environment only reach jobs that name it. A missing secret arrives
+    # as an empty string and fails that validation.
+    environment: prod
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
