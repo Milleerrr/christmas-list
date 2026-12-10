@@ -24,7 +24,7 @@ One SQLite file through Drizzle (see `docs/adr/0001-sqlite-in-the-app-process.md
 pnpm lint        # ESLint, zero warnings
 pnpm knip        # unused files, exports, and dependencies
 pnpm typecheck
-pnpm test   # lists module tests, each against a fresh SQLite file
+pnpm test   # service tests, each against a fresh SQLite file
 ```
 
 The pre-commit hook (Husky) runs `pnpm knip` and ESLint on staged files.
