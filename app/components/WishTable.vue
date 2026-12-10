@@ -10,7 +10,7 @@ const props = defineProps<{
   wishes: Row[]
   editable: boolean
   extraColumns?: TableColumn<Row>[]
-  edit?: (wish: Row, changes: Partial<WishFields>) => Promise<void>
+  edit?: (wish: Row, changes: Partial<WishFields>) => Promise<Wish>
   add?: (title: string) => Promise<void>
 }>()
 
@@ -35,19 +35,26 @@ const columns = computed<TableColumn<Row>[]>(() => [
 ])
 
 function saveField(wish: Row, field: Field) {
-  return (value: string) => props.edit!(wish, { [field]: value })
+  return async (value: string) => (await props.edit!(wish, { [field]: value }))[field]
 }
 
 const newTitle = ref('')
 const adding = ref(false)
+// The title that last failed to add, so leaving the row does not send it again.
+const failedTitle = ref<string>()
 
-async function addWish() {
+async function addWish(event: Event) {
   const title = newTitle.value.trim()
   if (!title || adding.value || !props.add) return
+  if (event.type === 'blur' && title === failedTitle.value) return
   adding.value = true
   try {
     await props.add(title)
     newTitle.value = ''
+    failedTitle.value = undefined
+  } catch {
+    // The page has already said why.
+    failedTitle.value = title
   } finally {
     adding.value = false
   }

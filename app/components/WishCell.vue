@@ -6,25 +6,41 @@ const props = defineProps<{
   value: string | null
   label: string
   placeholder?: string
-  save: (value: string) => Promise<void>
+  /** Saves the typed text and resolves to the value as stored (trimmed, and so on). */
+  save: (value: string) => Promise<string | null>
 }>()
 
 const draft = ref(props.value ?? '')
 const saving = ref(false)
+// A commit asked for while a save is in flight runs once that save is done.
+let queued = false
 
-watch(() => props.value, (value) => {
-  draft.value = value ?? ''
+// Follow the stored value unless the owner has typed something not yet saved.
+watch(() => props.value, (value, previous) => {
+  if (!saving.value && draft.value === (previous ?? '')) draft.value = value ?? ''
 })
 
 async function commit() {
-  if (saving.value || draft.value === (props.value ?? '')) return
+  if (saving.value) {
+    queued = true
+    return
+  }
+  if (draft.value === (props.value ?? '')) return
+
+  const sent = draft.value
   saving.value = true
   try {
-    await props.save(draft.value)
+    const saved = await props.save(sent)
+    if (draft.value === sent) draft.value = saved ?? ''
   } catch {
-    draft.value = props.value ?? ''
+    if (draft.value === sent) draft.value = props.value ?? ''
   } finally {
     saving.value = false
+  }
+
+  if (queued) {
+    queued = false
+    await commit()
   }
 }
 

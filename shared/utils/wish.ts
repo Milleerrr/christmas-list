@@ -12,7 +12,8 @@ const link = z
   .string()
   .trim()
   .max(2000)
-  .transform(value => (value && !/^[a-z][a-z\d+.-]*:/i.test(value) ? `https://${value}` : value || null))
+  // Only `scheme://` counts as a scheme, so `shop.example:8080/socks` still gets `https://`.
+  .transform(value => (value && !/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? `https://${value}` : value || null))
   .pipe(z.url({ protocol: /^https?$/, message: 'Enter a web address' }).nullable())
   .nullable()
 

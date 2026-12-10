@@ -11,14 +11,21 @@ function errorMessage(error: unknown) {
   return (error as { data?: { message?: string } }).data?.message ?? 'Please try again'
 }
 
-function replaceWish(saved: Wish) {
+/**
+ * Applies the fields one edit changed, as stored. Only those fields: a slower
+ * response to an earlier edit of another field must not put that field back.
+ */
+function applyEdit(saved: Wish, changes: Partial<WishFields>) {
   if (!list.value) return
-  list.value.wishes = list.value.wishes.map(wish => (wish.id === saved.id ? saved : wish))
+  const changed = Object.fromEntries(Object.keys(changes).map(field => [field, saved[field as keyof WishFields]]))
+  list.value.wishes = list.value.wishes.map(wish => (wish.id === saved.id ? { ...wish, ...changed } : wish))
 }
 
-async function editWish(wish: Wish, changes: Partial<WishFields>) {
+async function editWish(wish: Wish, changes: Partial<WishFields>): Promise<Wish> {
   try {
-    replaceWish(await $fetch(`/api/wishes/${wish.id}`, { method: 'PATCH', body: changes }))
+    const saved = await $fetch(`/api/wishes/${wish.id}`, { method: 'PATCH', body: changes })
+    applyEdit(saved, changes)
+    return saved
   } catch (error) {
     toast.add({ title: 'Could not save that change', description: errorMessage(error), color: 'error' })
     throw error
