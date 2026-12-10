@@ -65,13 +65,24 @@ async function addWish(event: Event) {
   <div class="flex min-w-0 flex-col gap-3">
     <slot name="filters" />
 
+    <!-- A grid like a document table: every cell ruled, and each of the owner's
+         cells an input that fills it, outlined while it has focus. -->
     <UTable
       :data="wishes"
       :columns="columns"
       :get-row-id="(row: Row) => row.id"
       :empty="editable ? 'No wishes yet. Add your first one below.' : 'No wishes yet.'"
       class="rounded-lg border border-default"
-      :ui="{ td: editable ? 'px-2 py-1' : undefined }"
+      :ui="{
+        base: 'border-collapse',
+        thead: 'bg-elevated/50',
+        separator: 'hidden',
+        tbody: 'divide-y divide-default',
+        th: 'border-e border-b border-default px-3 py-2 text-xs font-medium text-muted last:border-e-0',
+        td: editable
+          ? 'group border-e border-default p-0 text-default last:border-e-0 hover:bg-elevated/40 focus-within:bg-default focus-within:ring-2 focus-within:ring-primary focus-within:ring-inset'
+          : 'border-e border-default px-3 py-2.5 text-default last:border-e-0'
+      }"
     >
       <template
         v-for="field in fields"
@@ -80,12 +91,12 @@ async function addWish(event: Event) {
       >
         <div
           v-if="editable"
-          class="flex items-center gap-1"
+          class="flex items-center"
         >
           <WishCell
             :value="row.original[field.key]"
             :label="`${field.label} of ${row.original.title}`"
-            :placeholder="field.key === 'title' ? 'Title' : undefined"
+            :placeholder="field.key === 'title' ? 'Untitled' : undefined"
             :save="saveField(row.original, field.key)"
           />
           <UButton
@@ -96,23 +107,23 @@ async function addWish(event: Event) {
             icon="i-lucide-external-link"
             color="neutral"
             variant="ghost"
-            size="sm"
+            size="xs"
+            class="me-1"
             :aria-label="`Open the link for ${row.original.title}`"
           />
         </div>
-        <template v-else-if="field.key === 'link' && row.original.link">
-          <ULink
-            :to="row.original.link"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-primary underline"
-          >
-            {{ row.original.link }}
-          </ULink>
-        </template>
+        <ULink
+          v-else-if="field.key === 'link' && row.original.link"
+          :to="row.original.link"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-primary underline"
+        >
+          {{ row.original.link }}
+        </ULink>
         <span
           v-else
-          :class="field.key === 'title' ? 'text-highlighted' : undefined"
+          :class="field.key === 'title' ? 'font-medium text-highlighted' : undefined"
         >{{ row.original[field.key] }}</span>
       </template>
 
@@ -121,20 +132,27 @@ async function addWish(event: Event) {
         #body-bottom
       >
         <tr>
-          <td class="px-2 py-1">
-            <UInput
-              v-model="newTitle"
-              variant="ghost"
-              icon="i-lucide-plus"
-              placeholder="Add a wish"
-              aria-label="Add a wish"
-              :loading="adding"
-              class="w-full"
-              @keydown.enter="addWish"
-              @blur="addWish"
-            />
+          <td
+            :colspan="columns.length"
+            class="p-0 hover:bg-elevated/40 focus-within:bg-default focus-within:ring-2 focus-within:ring-primary focus-within:ring-inset"
+          >
+            <label class="flex items-center gap-2 px-3 text-dimmed">
+              <UIcon
+                name="i-lucide-plus"
+                class="size-4 shrink-0"
+              />
+              <input
+                v-model="newTitle"
+                type="text"
+                placeholder="New wish"
+                aria-label="Add a wish"
+                :disabled="adding"
+                class="w-full bg-transparent py-2.5 text-sm text-default outline-none placeholder:text-dimmed"
+                @keydown.enter="addWish"
+                @blur="addWish"
+              >
+            </label>
           </td>
-          <td :colspan="columns.length - 1" />
         </tr>
       </template>
     </UTable>

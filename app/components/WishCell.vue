@@ -51,14 +51,14 @@ function revert(event: KeyboardEvent) {
 </script>
 
 <template>
-  <UInput
+  <input
     v-model="draft"
-    variant="ghost"
+    type="text"
     :aria-label="label"
-    :placeholder="placeholder"
-    class="w-full"
+    :placeholder="placeholder ?? 'Empty'"
+    class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none placeholder:text-transparent group-hover:placeholder:text-dimmed focus:placeholder:text-dimmed"
     @blur="commit"
     @keydown.enter="($event.target as HTMLInputElement).blur()"
     @keydown.escape="revert"
-  />
+  >
 </template>
