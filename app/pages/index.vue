@@ -147,10 +147,7 @@ async function signOut() {
               <h2 class="text-lg font-semibold text-highlighted">
                 {{ person.ownerName }}
               </h2>
-              <p
-                v-if="person.mine"
-                class="text-sm text-muted"
-              >
+              <p class="text-sm text-muted">
                 {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
               </p>
             </UCard>

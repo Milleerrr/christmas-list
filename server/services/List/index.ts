@@ -74,9 +74,7 @@ export class ListService extends Service {
       const ownerName = names.get(ownerId)
       // An owner deleted since the lists were read takes their List with them.
       if (ownerName === undefined) return []
-      return [ownerId === viewerId
-        ? { id, ownerName, mine: true, wishCount: await this.services.wishes.count(id) }
-        : { id, ownerName, mine: false }]
+      return [{ id, ownerName, mine: ownerId === viewerId, wishCount: await this.services.wishes.count(id) }]
     }))
 
     return summaries.flat().sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))

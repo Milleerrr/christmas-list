@@ -4,15 +4,11 @@ import type { Wish } from './wish'
 /** A **List** the viewer has just created, as `POST /api/lists` returns it. */
 export type CreatedList = Pick<SelectList, 'id' | 'year'>
 
-type ListHeading = Pick<SelectList, 'id'> & { ownerName: string }
-
 /**
- * One person's **List** on the home view, headed by the owner's **Display name**.
- * Only the viewer's own **List** carries a count, and it counts **Wish**es, never **Claim**s.
+ * One person's **List** on the home view, headed by the owner's **Display name**,
+ * with how many **Wish**es it has. Never a count of **Claim**s, on anyone's **List**.
  */
-export type ListSummary
-  = | (ListHeading & { mine: true, wishCount: number })
-    | (ListHeading & { mine: false })
+export type ListSummary = Pick<SelectList, 'id'> & { ownerName: string, mine: boolean, wishCount: number }
 
 /**
  * One **List** opened by the viewer: headed by the owner's **Display name**,

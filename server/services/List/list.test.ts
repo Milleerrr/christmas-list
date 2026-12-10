@@ -83,8 +83,8 @@ describe('lists', () => {
 
     await expect(lists.people('bob', 2026)).resolves.toEqual([
       { id: bob.id, ownerName: 'Bob', mine: true, wishCount: 0 },
-      { id: ann.id, ownerName: 'Ann', mine: false },
-      { id: cat.id, ownerName: 'Cat', mine: false }
+      { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0 },
+      { id: cat.id, ownerName: 'Cat', mine: false, wishCount: 0 }
     ])
   })
 
@@ -97,7 +97,7 @@ describe('lists', () => {
     await lists.create('bob', 2027)
 
     await expect(lists.people('bob', 2026)).resolves.toEqual([
-      { id: ann.id, ownerName: 'Ann', mine: false }
+      { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0 }
     ])
   })
 
@@ -133,7 +133,7 @@ describe('lists', () => {
     await expect(lists.read('ann', 'nope')).rejects.toMatchObject({ statusCode: 404 })
   })
 
-  test('the owner\'s home summary counts the wishes on their list for that year', async () => {
+  test('every home summary counts the wishes on that list for that year', async () => {
     testDb.createUser({ id: 'ann', name: 'Ann' })
     testDb.createUser({ id: 'bob', name: 'Bob' })
     const { lists, wishes } = createService({ db: testDb.db })
@@ -147,7 +147,7 @@ describe('lists', () => {
 
     await expect(lists.people('ann', 2026)).resolves.toEqual([
       { id: ann.id, ownerName: 'Ann', mine: true, wishCount: 2 },
-      { id: bob.id, ownerName: 'Bob', mine: false }
+      { id: bob.id, ownerName: 'Bob', mine: false, wishCount: 1 }
     ])
   })
 })
