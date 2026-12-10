@@ -17,12 +17,12 @@ const props = defineProps<{
 type Field = keyof WishFields
 
 const fields: { key: Field, label: string, width: string }[] = [
-  { key: 'title', label: 'Wish', width: 'min-w-56' },
-  { key: 'link', label: 'Link', width: 'min-w-56' },
-  { key: 'size', label: 'Size', width: 'min-w-28' },
-  { key: 'colour', label: 'Colour', width: 'min-w-28' },
-  { key: 'quantity', label: 'Quantity', width: 'min-w-28' },
-  { key: 'notes', label: 'Notes', width: 'min-w-64' }
+  { key: 'title', label: 'Wish', width: 'w-56' },
+  { key: 'link', label: 'Link', width: 'w-56' },
+  { key: 'size', label: 'Size', width: 'w-28' },
+  { key: 'colour', label: 'Colour', width: 'w-28' },
+  { key: 'quantity', label: 'Quantity', width: 'w-28' },
+  { key: 'notes', label: 'Notes', width: 'w-64' }
 ]
 
 const columns = computed<TableColumn<Row>[]>(() => [
@@ -66,7 +66,9 @@ async function addWish(event: Event) {
     <slot name="filters" />
 
     <!-- A grid like a document table: every cell ruled, and each of the owner's
-         cells an input that fills it, outlined while it has focus. -->
+         cells an input that fills it, outlined while it has focus. Columns have
+         fixed widths and long values are cut off, so the owner's view and
+         everyone else's are laid out the same. -->
     <UTable
       :data="wishes"
       :columns="columns"
@@ -74,7 +76,7 @@ async function addWish(event: Event) {
       :empty="editable ? 'No wishes yet. Add your first one below.' : 'No wishes yet.'"
       class="rounded-lg border border-default"
       :ui="{
-        base: 'border-collapse',
+        base: 'table-fixed border-collapse',
         thead: 'bg-elevated/50',
         separator: 'hidden',
         tbody: 'divide-y divide-default',
@@ -115,15 +117,17 @@ async function addWish(event: Event) {
         <ULink
           v-else-if="field.key === 'link' && row.original.link"
           :to="row.original.link"
+          :title="row.original.link"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-primary underline"
+          class="block truncate text-primary underline"
         >
           {{ row.original.link }}
         </ULink>
         <span
           v-else
-          :class="field.key === 'title' ? 'font-medium text-highlighted' : undefined"
+          :title="row.original[field.key] ?? undefined"
+          class="block truncate"
         >{{ row.original[field.key] }}</span>
       </template>
 
