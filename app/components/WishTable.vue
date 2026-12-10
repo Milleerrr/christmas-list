@@ -76,7 +76,7 @@ async function addWish(event: Event) {
       :empty="editable ? 'No wishes yet. Add your first one below.' : 'No wishes yet.'"
       class="rounded-lg border border-default"
       :ui="{
-        base: 'table-fixed border-collapse',
+        base: 'w-full table-fixed border-collapse',
         thead: 'bg-elevated/50',
         separator: 'hidden',
         tbody: 'divide-y divide-default',
@@ -120,9 +120,13 @@ async function addWish(event: Event) {
           :title="row.original.link"
           target="_blank"
           rel="noopener noreferrer"
-          class="block truncate text-primary underline"
+          class="flex items-center gap-1.5 text-primary"
         >
-          {{ row.original.link }}
+          <span class="truncate underline">{{ row.original.link }}</span>
+          <UIcon
+            name="i-lucide-external-link"
+            class="size-3.5 shrink-0"
+          />
         </ULink>
         <span
           v-else
