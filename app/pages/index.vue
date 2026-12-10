@@ -145,9 +145,21 @@ async function signOut() {
           >
             <UCard class="transition-colors hover:bg-elevated/50">
               <div class="flex items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold text-highlighted">
-                  {{ person.ownerName }}
-                </h2>
+                <div class="flex min-w-0 items-center gap-3">
+                  <UAvatar
+                    :src="person.ownerImage ?? undefined"
+                    :alt="person.ownerName"
+                    size="lg"
+                  />
+                  <div class="min-w-0">
+                    <h2 class="truncate text-lg font-semibold text-highlighted">
+                      {{ person.ownerName }}
+                    </h2>
+                    <p class="text-sm text-muted">
+                      {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
+                    </p>
+                  </div>
+                </div>
                 <UBadge
                   v-if="person.mine"
                   label="Mine"
@@ -155,9 +167,6 @@ async function signOut() {
                   variant="subtle"
                 />
               </div>
-              <p class="text-sm text-muted">
-                {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
-              </p>
             </UCard>
           </NuxtLink>
         </li>

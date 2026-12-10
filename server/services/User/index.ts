@@ -16,12 +16,12 @@ export class UserService extends Service {
     return row
   }
 
-  /** The **Display name** of each of `userIds` that exists. */
+  /** The **Display name** and picture of each of `userIds` that exists. */
   async people(userIds: string[]): Promise<Person[]> {
     if (userIds.length === 0) return []
 
     return this.db.query.user.findMany({
-      columns: { id: true, name: true },
+      columns: { id: true, name: true, image: true },
       where: inArray(user.id, userIds)
     })
   }

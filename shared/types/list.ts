@@ -5,10 +5,16 @@ import type { Wish } from './wish'
 export type CreatedList = Pick<SelectList, 'id' | 'year'>
 
 /**
- * One person's **List** on the home view, headed by the owner's **Display name**,
- * with how many **Wish**es it has. Never a count of **Claim**s, on anyone's **List**.
+ * One person's **List** on the home view, headed by the owner's **Display name**
+ * and picture, with how many **Wish**es it has. Never a count of **Claim**s, on
+ * anyone's **List**.
  */
-export type ListSummary = Pick<SelectList, 'id'> & { ownerName: string, mine: boolean, wishCount: number }
+export type ListSummary = Pick<SelectList, 'id'> & {
+  ownerName: string
+  ownerImage: string | null
+  mine: boolean
+  wishCount: number
+}
 
 /**
  * One **List** opened by the viewer: headed by the owner's **Display name**,

@@ -82,9 +82,9 @@ describe('lists', () => {
     await lists.create('dan', 2027)
 
     await expect(lists.people('bob', 2026)).resolves.toEqual([
-      { id: bob.id, ownerName: 'Bob', mine: true, wishCount: 0 },
-      { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0 },
-      { id: cat.id, ownerName: 'Cat', mine: false, wishCount: 0 }
+      { id: bob.id, ownerName: 'Bob', mine: true, wishCount: 0, ownerImage: null },
+      { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0, ownerImage: null },
+      { id: cat.id, ownerName: 'Cat', mine: false, wishCount: 0, ownerImage: null }
     ])
   })
 
@@ -97,7 +97,7 @@ describe('lists', () => {
     await lists.create('bob', 2027)
 
     await expect(lists.people('bob', 2026)).resolves.toEqual([
-      { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0 }
+      { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0, ownerImage: null }
     ])
   })
 
@@ -146,8 +146,21 @@ describe('lists', () => {
     await wishes.add('bob', bob.id, { title: 'Book' })
 
     await expect(lists.people('ann', 2026)).resolves.toEqual([
-      { id: ann.id, ownerName: 'Ann', mine: true, wishCount: 2 },
-      { id: bob.id, ownerName: 'Bob', mine: false, wishCount: 1 }
+      { id: ann.id, ownerName: 'Ann', mine: true, wishCount: 2, ownerImage: null },
+      { id: bob.id, ownerName: 'Bob', mine: false, wishCount: 1, ownerImage: null }
+    ])
+  })
+
+  test('a home summary carries the owner\'s picture when they have one', async () => {
+    testDb.createUser({ id: 'ann', name: 'Ann', image: 'https://images.example/ann.png' })
+    testDb.createUser({ id: 'bob', name: 'Bob' })
+    const { lists } = createService({ db: testDb.db })
+    const ann = await lists.create('ann', 2026)
+    const bob = await lists.create('bob', 2026)
+
+    await expect(lists.people('bob', 2026)).resolves.toEqual([
+      { id: bob.id, ownerName: 'Bob', ownerImage: null, mine: true, wishCount: 0 },
+      { id: ann.id, ownerName: 'Ann', ownerImage: 'https://images.example/ann.png', mine: false, wishCount: 0 }
     ])
   })
 })

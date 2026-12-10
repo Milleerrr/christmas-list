@@ -66,15 +66,21 @@ export class ListService extends Service {
       columns: { id: true, ownerId: true },
       where: eq(list.year, year)
     })
-    const names = new Map(
-      (await this.services.users.people(rows.map(row => row.ownerId))).map(person => [person.id, person.name])
+    const owners = new Map(
+      (await this.services.users.people(rows.map(row => row.ownerId))).map(person => [person.id, person])
     )
 
     const summaries = await Promise.all(rows.map(async ({ id, ownerId }): Promise<ListSummary[]> => {
-      const ownerName = names.get(ownerId)
+      const owner = owners.get(ownerId)
       // An owner deleted since the lists were read takes their List with them.
-      if (ownerName === undefined) return []
-      return [{ id, ownerName, mine: ownerId === viewerId, wishCount: await this.services.wishes.count(id) }]
+      if (owner === undefined) return []
+      return [{
+        id,
+        ownerName: owner.name,
+        ownerImage: owner.image,
+        mine: ownerId === viewerId,
+        wishCount: await this.services.wishes.count(id)
+      }]
     }))
 
     return summaries.flat().sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))
