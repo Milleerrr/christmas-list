@@ -14,7 +14,11 @@ const sqliteFilePath = required().transform((value, ctx) => {
 })
 
 const schema = z.object({
-  DATABASE_URL: sqliteFilePath
+  DATABASE_URL: sqliteFilePath,
+  BETTER_AUTH_SECRET: required().min(32, 'must be at least 32 characters'),
+  BETTER_AUTH_URL: required().pipe(z.url({ error: 'must be a URL' })),
+  GOOGLE_CLIENT_ID: required(),
+  GOOGLE_CLIENT_SECRET: required()
 })
 
 export type Env = z.infer<typeof schema>

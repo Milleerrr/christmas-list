@@ -16,6 +16,7 @@ export type Db = ReturnType<typeof openDatabase>
 export function openDatabase(path: string) {
   mkdirSync(dirname(resolve(path)), { recursive: true })
   const sqlite = new Database(path)
+
   try {
     sqlite.pragma('journal_mode = WAL')
     sqlite.pragma('foreign_keys = ON')
@@ -24,6 +25,7 @@ export function openDatabase(path: string) {
     sqlite.close()
     throw error
   }
+
   return drizzle(sqlite)
 }
 

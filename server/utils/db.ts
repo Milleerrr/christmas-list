@@ -7,7 +7,7 @@ let db: Db | undefined
  * The app's one SQLite connection, opened on first use and shared by every
  * request. SQLite is an in-process file, so there is no pool (ADR-0001).
  */
-export function useDb(): Db {
+export function getDb(): Db {
   db ??= openDatabase(env().DATABASE_URL)
   return db
 }
