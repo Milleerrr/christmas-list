@@ -30,6 +30,26 @@ const yearItems = computed(() => {
 
 const mine = computed(() => people.value?.find(person => person.mine))
 
+/** Up to two initials, shown on a card when its owner has no picture. */
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('')
+}
+
+/**
+ * The owner's picture at card size. Google serves avatars at 96px by default
+ * (`…=s96-c`), which blurs when stretched across a card, so ask for a larger one.
+ */
+function cardPicture(url: string) {
+  return url.replace(/=s\d+-c$/, '=s512-c')
+}
+
+// Lists whose owner's picture failed to load, so their card falls back to initials.
+const brokenPictures = ref(new Set<string>())
+
+function pictureFailed(listId: string) {
+  brokenPictures.value = new Set(brokenPictures.value).add(listId)
+}
+
 const skippedYears = ref<number[]>([])
 const inviting = computed(() => loaded.value && !mine.value && !skippedYears.value.includes(year.value))
 
@@ -133,7 +153,7 @@ async function signOut() {
 
       <ul
         v-else
-        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
       >
         <li
           v-for="person in people"
@@ -143,29 +163,41 @@ async function signOut() {
             :to="`/lists/${person.id}`"
             class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <UCard class="transition-colors hover:bg-elevated/50">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-3">
-                  <UAvatar
-                    :src="person.ownerImage ?? undefined"
-                    :alt="person.ownerName"
-                    size="lg"
-                  />
-                  <div class="min-w-0">
-                    <h2 class="truncate text-lg font-semibold text-highlighted">
-                      {{ person.ownerName }}
-                    </h2>
-                    <p class="text-sm text-muted">
-                      {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
-                    </p>
-                  </div>
+            <UCard
+              class="overflow-hidden transition-colors hover:bg-elevated/50"
+              :ui="{ body: 'p-0 sm:p-0' }"
+            >
+              <div class="relative">
+                <img
+                  v-if="person.ownerImage && !brokenPictures.has(person.id)"
+                  :src="cardPicture(person.ownerImage)"
+                  alt=""
+                  referrerpolicy="no-referrer"
+                  class="aspect-4/3 w-full object-cover"
+                  @error="pictureFailed(person.id)"
+                >
+                <div
+                  v-else
+                  aria-hidden="true"
+                  class="flex aspect-4/3 w-full items-center justify-center bg-primary/10 text-5xl font-semibold text-primary"
+                >
+                  {{ initials(person.ownerName) }}
                 </div>
                 <UBadge
                   v-if="person.mine"
                   label="Mine"
                   color="primary"
-                  variant="subtle"
+                  variant="solid"
+                  class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 shadow-sm ring-2 ring-(--ui-bg)"
                 />
+              </div>
+              <div class="px-4 pt-6 pb-4 text-center">
+                <h2 class="truncate text-lg font-semibold text-highlighted">
+                  {{ person.ownerName }}
+                </h2>
+                <p class="text-sm text-muted">
+                  {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
+                </p>
               </div>
             </UCard>
           </NuxtLink>
