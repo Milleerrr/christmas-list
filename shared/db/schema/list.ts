@@ -2,7 +2,6 @@ import { sql } from 'drizzle-orm'
 import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { user } from './auth.ts'
 
-/** A **List**: one **User**'s wishes for one **Christmas year**. One per owner per year. */
 export const list = sqliteTable(
   'list',
   {

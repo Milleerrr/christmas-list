@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { christmasYearQuerySchema } from '#shared/utils/christmas-year'
+import { christmasYearSchema } from '#shared/utils/christmas-year'
 
-const querySchema = z.object({ year: christmasYearQuerySchema })
+const querySchema = z.object({ year: christmasYearSchema })
 
 export default defineEventHandler(async (event) => {
   const viewerId = await requireUserId(event)

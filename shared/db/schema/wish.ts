@@ -2,10 +2,6 @@ import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { list } from './list.ts'
 
-/**
- * A **Wish**: one thing a **List owner** has asked for. Only the title is
- * required. Quantity is a label stored as written, never a number of **Claim**s.
- */
 export const wish = sqliteTable(
   'wish',
   {
@@ -13,7 +9,6 @@ export const wish = sqliteTable(
     listId: text('list_id')
       .notNull()
       .references(() => list.id, { onDelete: 'cascade' }),
-    // Insertion order. Timestamps can tie within a millisecond, so order comes from here.
     position: integer('position').notNull(),
     title: text('title').notNull(),
     link: text('link'),

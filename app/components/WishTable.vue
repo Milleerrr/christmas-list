@@ -1,59 +1,50 @@
 <script setup lang="ts" generic="Row extends Wish">
-import type { TableColumn } from '@nuxt/ui'
 import type { Wish, WishFields } from '#shared/types/wish'
+import type { TableColumn } from '@nuxt/ui'
 
-// A **List** as a table: one row per **Wish**, one column per field. The owner
-// edits cells in place and adds a **Wish** from the empty row at the bottom;
-// everyone else reads it. Views of other people's Lists pass their own extra
-// columns (`extraColumns`, with `#<id>-cell` slots) and filters (`#filters`).
 const props = defineProps<{
   wishes: Row[]
   editable: boolean
-  extraColumns?: TableColumn<Row>[]
   edit?: (wish: Row, changes: Partial<WishFields>) => Promise<Wish>
   add?: (title: string) => Promise<void>
 }>()
 
 type Field = keyof WishFields
 
-const fields: { key: Field, label: string, width: string }[] = [
-  { key: 'title', label: 'Wish', width: 'w-56' },
-  { key: 'link', label: 'Link', width: 'w-56' },
-  { key: 'size', label: 'Size', width: 'w-28' },
-  { key: 'colour', label: 'Colour', width: 'w-28' },
-  { key: 'quantity', label: 'Quantity', width: 'w-28' },
-  { key: 'notes', label: 'Notes', width: 'w-64' }
+const fields: { key: Field, label: string }[] = [
+  { key: 'title', label: 'Wish' },
+  { key: 'link', label: 'Link' },
+  { key: 'size', label: 'Size' },
+  { key: 'colour', label: 'Colour' },
+  { key: 'quantity', label: 'Quantity' },
+  { key: 'notes', label: 'Notes' }
 ]
 
-const columns = computed<TableColumn<Row>[]>(() => [
-  ...fields.map(field => ({
-    accessorKey: field.key,
-    header: field.label,
-    meta: { class: { th: field.width, td: field.width } }
-  })),
-  ...(props.extraColumns ?? [])
-])
+const columns: TableColumn<Row>[] = fields.map(field => ({
+  accessorKey: field.key,
+  header: field.label
+}))
 
-function saveField(wish: Row, field: Field) {
+const saveField = (wish: Row, field: Field) => {
   return async (value: string) => (await props.edit!(wish, { [field]: value }))[field]
 }
 
 const newTitle = ref('')
 const adding = ref(false)
-// The title that last failed to add, so leaving the row does not send it again.
 const failedTitle = ref<string>()
 
-async function addWish(event: Event) {
+const addWish = async (event: Event) => {
   const title = newTitle.value.trim()
   if (!title || adding.value || !props.add) return
+
   if (event.type === 'blur' && title === failedTitle.value) return
+
   adding.value = true
   try {
     await props.add(title)
     newTitle.value = ''
     failedTitle.value = undefined
   } catch {
-    // The page has already said why.
     failedTitle.value = title
   } finally {
     adding.value = false
@@ -65,26 +56,14 @@ async function addWish(event: Event) {
   <div class="flex min-w-0 flex-col gap-3">
     <slot name="filters" />
 
-    <!-- A grid like a document table: every cell ruled, and each of the owner's
-         cells an input that fills it, outlined while it has focus. Columns have
-         fixed widths and long values are cut off, so the owner's view and
-         everyone else's are laid out the same. -->
     <UTable
       :data="wishes"
       :columns="columns"
       :get-row-id="(row: Row) => row.id"
       :empty="editable ? 'No wishes yet. Add your first one below.' : 'No wishes yet.'"
-      class="rounded-lg border border-default"
-      :ui="{
-        base: 'w-full table-fixed border-collapse',
-        thead: 'bg-elevated/50',
-        separator: 'hidden',
-        tbody: 'divide-y divide-default',
-        th: 'border-e border-b border-default px-3 py-2 text-xs font-medium text-muted last:border-e-0',
-        td: editable
-          ? 'group border-e border-default p-0 text-default last:border-e-0 hover:bg-elevated/40 focus-within:bg-default focus-within:ring-2 focus-within:ring-primary focus-within:ring-inset'
-          : 'border-e border-default px-3 py-2.5 text-default last:border-e-0'
-      }"
+      :ui="editable ? {
+        td: 'group p-0 hover:bg-elevated/40 focus-within:bg-default focus-within:ring-2 focus-within:ring-primary focus-within:ring-inset'
+      } : undefined"
     >
       <template
         v-for="field in fields"

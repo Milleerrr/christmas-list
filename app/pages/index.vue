@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { authClient, clearAuthSession } from '~/lib/auth-client'
-import { christmasYearQuerySchema, currentChristmasYear } from '#shared/utils/christmas-year'
+import { christmasYearSchema, currentChristmasYear } from '#shared/utils/christmas-year'
 
 const route = useRoute()
 const toast = useToast()
@@ -11,7 +11,7 @@ const currentYear = useState('current-christmas-year', () => currentChristmasYea
 
 const year = computed<number>({
   get: () => {
-    const parsed = christmasYearQuerySchema.safeParse(route.query.year)
+    const parsed = christmasYearSchema.safeParse(route.query.year)
     return parsed.success ? parsed.data : currentYear.value
   },
   set: (value) => {
@@ -30,32 +30,17 @@ const yearItems = computed(() => {
 
 const mine = computed(() => people.value?.find(person => person.mine))
 
-/** Up to two initials, shown on a card when its owner has no picture. */
-function initials(name: string) {
+const initials = (name: string) => {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('')
 }
+const cardPicture = (url: string) => url.replace(/=s\d+-c$/, '=s512-c')
 
-/**
- * The owner's picture at card size. Google serves avatars at 96px by default
- * (`…=s96-c`), which blurs when stretched across a card, so ask for a larger one.
- */
-function cardPicture(url: string) {
-  return url.replace(/=s\d+-c$/, '=s512-c')
-}
-
-// Lists whose owner's picture failed to load, so their card falls back to initials.
 const brokenPictures = ref(new Set<string>())
-
-function pictureFailed(listId: string) {
-  brokenPictures.value = new Set(brokenPictures.value).add(listId)
-}
+const pictureFailed = (listId: string) => brokenPictures.value = new Set(brokenPictures.value).add(listId)
 
 const skippedYears = ref<number[]>([])
 const inviting = computed(() => loaded.value && !mine.value && !skippedYears.value.includes(year.value))
-
-function skipInvitation() {
-  skippedYears.value = [...skippedYears.value, year.value]
-}
+const skipInvitation = () => skippedYears.value = [...skippedYears.value, year.value]
 
 const creating = ref(false)
 

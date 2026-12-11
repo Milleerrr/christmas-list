@@ -15,7 +15,6 @@ const wishColumns = {
 }
 
 export class WishService extends Service {
-  /** Adds a **Wish** to the end of `listId`. Only the **List owner** may. */
   async add(userId: string, listId: string, fields: Pick<WishFields, 'title'> & Partial<WishFields>): Promise<Wish> {
     await this.requireOwner(userId, listId)
 
@@ -31,22 +30,20 @@ export class WishService extends Service {
     return row!
   }
 
-  /**
-   * Changes the fields of `wishId` that `changes` names; `null` clears one.
-   * Only the **List owner** may. The **Wish** keeps its place and its **Claim**s.
-   */
   async edit(userId: string, wishId: string, changes: Partial<WishFields>): Promise<Wish> {
-    const found = await this.db.query.wish.findFirst({ columns: { listId: true }, where: eq(wish.id, wishId) })
+    const [found] = await this.db.select({ listId: wish.listId }).from(wish).where(eq(wish.id, wishId)).limit(1)
+
     if (!found) throw createError({ status: 404, message: 'Unknown wish' })
+
     await this.requireOwner(userId, found.listId)
 
     if (Object.keys(changes).length === 0) return (await this.find(wishId))
 
     const [row] = await this.db.update(wish).set(changes).where(eq(wish.id, wishId)).returning(wishColumns)
+
     return row!
   }
 
-  /** The **Wish**es on `listId`, in the order they were added. */
   async forList(listId: string): Promise<Wish[]> {
     return this.db
       .select(wishColumns)
@@ -55,7 +52,6 @@ export class WishService extends Service {
       .orderBy(asc(wish.position))
   }
 
-  /** How many **Wish**es `listId` has. Counts **Wish**es only, never **Claim**s. */
   async count(listId: string): Promise<number> {
     const [row] = await this.db.select({ count: count() }).from(wish).where(eq(wish.listId, listId))
     return row?.count ?? 0
