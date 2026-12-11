@@ -1,12 +1,10 @@
-import { eq } from 'drizzle-orm'
 import { createError } from 'h3'
-import type { CreatedList, ListSummary } from '#shared/types/list'
+import type { CreatedList, ListSummary, ListView } from '#shared/types/list'
 import { alwaysOfferedYears } from '#shared/utils/christmas-year'
 import { list } from '../../../shared/db/schema'
 import { Service } from '../Service'
 
 export class ListService extends Service {
-  /** Creates `ownerId`'s **List** for `year`. A **User** has at most one per year. */
   async create(ownerId: string, year: number): Promise<CreatedList> {
     const [row] = await this.db
       .insert(list)
@@ -19,7 +17,36 @@ export class ListService extends Service {
     return row
   }
 
-  /** Every **Christmas year** the switcher offers: each year with a **List**, plus the current and next. Oldest first. */
+  async ownerId(listId: string): Promise<string> {
+    return (await this.find(listId)).ownerId
+  }
+
+  async read(viewerId: string, listId: string): Promise<ListView> {
+    const { id, year, ownerId } = await this.find(listId)
+    const [owner] = await this.services.users.people([ownerId])
+
+    if (!owner) throw createError({ status: 404, message: 'Unknown list' })
+
+    return {
+      id,
+      year,
+      ownerName: owner.name,
+      mine: ownerId === viewerId,
+      wishes: await this.services.wishes.forList(id)
+    }
+  }
+
+  private async find(listId: string) {
+    const row = await this.db.query.list.findFirst({
+      columns: { id: true, year: true, ownerId: true },
+      where: { id: listId }
+    })
+
+    if (!row) throw createError({ status: 404, message: 'Unknown list' })
+
+    return row
+  }
+
   async years(): Promise<number[]> {
     const rows = await this.db.selectDistinct({ year: list.year }).from(list)
     const years = new Set([...alwaysOfferedYears(), ...rows.map(row => row.year)])
@@ -27,28 +54,26 @@ export class ListService extends Service {
     return [...years].sort((a, b) => a - b)
   }
 
-  /**
-   * Everyone with a **List** for `year`, as `viewerId` sees the home view: the
-   * viewer's own **List** first, then the rest by **Display name**. A **User**
-   * with no **List** that year does not appear.
-   */
   async people(viewerId: string, year: number): Promise<ListSummary[]> {
-    const rows = await this.db.query.list.findMany({
+    const listsWithOwners = await this.db.query.list.findMany({
       columns: { id: true, ownerId: true },
-      where: eq(list.year, year)
-    })
-    const names = new Map(
-      (await this.services.users.people(rows.map(row => row.ownerId))).map(person => [person.id, person.name])
-    )
-
-    const summaries = rows.flatMap(({ id, ownerId }): ListSummary[] => {
-      const ownerName = names.get(ownerId)
-      // An owner deleted since the lists were read takes their List with them.
-      if (ownerName === undefined) return []
-      // Wishes arrive with #8; until then every List has none.
-      return [ownerId === viewerId ? { id, ownerName, mine: true, wishCount: 0 } : { id, ownerName, mine: false }]
+      where: { year },
+      with: {
+        owner: true,
+        wishes: true
+      }
     })
 
-    return summaries.sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))
+    const listSummaries = listsWithOwners.map(({ id, owner, wishes }): ListSummary => {
+      return {
+        id,
+        ownerName: owner.name,
+        ownerImage: owner.image ?? null,
+        mine: owner.id === viewerId,
+        wishCount: wishes.length
+      }
+    })
+
+    return listSummaries.flat().sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))
   }
 }

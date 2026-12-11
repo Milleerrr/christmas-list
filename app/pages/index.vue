@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { authClient, clearAuthSession } from '~/lib/auth-client'
-import { christmasYearQuerySchema, currentChristmasYear } from '#shared/utils/christmas-year'
+import { christmasYearSchema, currentChristmasYear } from '#shared/utils/christmas-year'
 
 const route = useRoute()
 const toast = useToast()
@@ -11,7 +11,7 @@ const currentYear = useState('current-christmas-year', () => currentChristmasYea
 
 const year = computed<number>({
   get: () => {
-    const parsed = christmasYearQuerySchema.safeParse(route.query.year)
+    const parsed = christmasYearSchema.safeParse(route.query.year)
     return parsed.success ? parsed.data : currentYear.value
   },
   set: (value) => {
@@ -30,12 +30,17 @@ const yearItems = computed(() => {
 
 const mine = computed(() => people.value?.find(person => person.mine))
 
+const initials = (name: string) => {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('')
+}
+const cardPicture = (url: string) => url.replace(/=s\d+-c$/, '=s512-c')
+
+const brokenPictures = ref(new Set<string>())
+const pictureFailed = (listId: string) => brokenPictures.value = new Set(brokenPictures.value).add(listId)
+
 const skippedYears = ref<number[]>([])
 const inviting = computed(() => loaded.value && !mine.value && !skippedYears.value.includes(year.value))
-
-function skipInvitation() {
-  skippedYears.value = [...skippedYears.value, year.value]
-}
+const skipInvitation = () => skippedYears.value = [...skippedYears.value, year.value]
 
 const creating = ref(false)
 
@@ -133,23 +138,54 @@ async function signOut() {
 
       <ul
         v-else
-        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
       >
         <li
           v-for="person in people"
           :key="person.id"
         >
-          <UCard>
-            <h2 class="text-lg font-semibold text-highlighted">
-              {{ person.ownerName }}
-            </h2>
-            <p
-              v-if="person.mine"
-              class="text-sm text-muted"
+          <NuxtLink
+            :to="`/lists/${person.id}`"
+            class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <UCard
+              class="overflow-hidden transition-colors hover:bg-elevated/50"
+              :ui="{ body: 'p-0 sm:p-0' }"
             >
-              {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
-            </p>
-          </UCard>
+              <div class="relative">
+                <img
+                  v-if="person.ownerImage && !brokenPictures.has(person.id)"
+                  :src="cardPicture(person.ownerImage)"
+                  alt=""
+                  referrerpolicy="no-referrer"
+                  class="aspect-4/3 w-full object-cover"
+                  @error="pictureFailed(person.id)"
+                >
+                <div
+                  v-else
+                  aria-hidden="true"
+                  class="flex aspect-4/3 w-full items-center justify-center bg-primary/10 text-5xl font-semibold text-primary"
+                >
+                  {{ initials(person.ownerName) }}
+                </div>
+                <UBadge
+                  v-if="person.mine"
+                  label="Mine"
+                  color="primary"
+                  variant="solid"
+                  class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 shadow-sm ring-2 ring-(--ui-bg)"
+                />
+              </div>
+              <div class="px-4 pt-6 pb-4 text-center">
+                <h2 class="truncate text-lg font-semibold text-highlighted">
+                  {{ person.ownerName }}
+                </h2>
+                <p class="text-sm text-muted">
+                  {{ person.wishCount === 1 ? '1 wish' : `${person.wishCount} wishes` }}
+                </p>
+              </div>
+            </UCard>
+          </NuxtLink>
         </li>
       </ul>
     </UContainer>
