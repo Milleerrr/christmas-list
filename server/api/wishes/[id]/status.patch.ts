@@ -9,5 +9,5 @@ export default defineEventHandler(async (event) => {
   const { id: wishId } = await getValidatedRouterParams(event, data => paramsSchema.parse(data))
   const { status } = await readValidatedBody(event, data => bodySchema.parse(data))
 
-  return useServices().wishes.setStatus({ actorId, wishId, status })
+  await useServices().wishes.setStatus({ actorId, wishId, status })
 })

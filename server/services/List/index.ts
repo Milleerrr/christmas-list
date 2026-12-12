@@ -33,8 +33,15 @@ export class ListService extends Service {
     if (await this.ownerId(listId) !== userId) throw createError({ status: 403, message: 'Only the list owner can do that' })
   }
 
-  async requireNotOwner({ userId, listId }: { userId: string, listId: string }): Promise<void> {
-    if (await this.ownerId(listId) === userId) throw createError({ status: 403, message: 'The list owner can\'t do that' })
+  async requireNotOwner({ userIds, listIds }: { userIds: string[], listIds: string[] }): Promise<void> {
+    const uniqueListIds = [...new Set(listIds)]
+    const rows = await this.db.query.list.findMany({
+      columns: { ownerId: true },
+      where: { id: { in: uniqueListIds } }
+    })
+
+    if (rows.length !== uniqueListIds.length) throw createError({ status: 404, message: 'Unknown list' })
+    if (rows.some(row => userIds.includes(row.ownerId))) throw createError({ status: 403, message: 'The list owner can\'t do that' })
   }
 
   async read({ viewerId, listId }: { viewerId: string, listId: string }): Promise<ListView> {

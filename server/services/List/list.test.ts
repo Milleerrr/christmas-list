@@ -114,12 +114,12 @@ describe('lists', () => {
     testDb.createUser({ id: 'ann', name: 'Ann' })
     testDb.createUser({ id: 'bob', name: 'Bob' })
     testDb.createUser({ id: 'cat', name: 'Cat' })
-    const { lists, wishes } = createService({ db: testDb.db })
+    const { claims, lists, wishes } = createService({ db: testDb.db })
     const list = await lists.create({ ownerId: 'ann', year: 2026 })
     const shoes = await wishes.add({ userId: 'ann', listId: list.id, fields: { item: 'Shoes' } })
     const socks = await wishes.add({ userId: 'ann', listId: list.id, fields: { item: 'Socks' } })
-    await wishes.setClaimers({ actorId: 'bob', wishId: shoes.id, role: 'buyer', userIds: ['bob'] })
-    await wishes.setClaimers({ actorId: 'bob', wishId: shoes.id, role: 'gifter', userIds: ['cat'] })
+    await claims.add({ actorId: 'bob', wishIds: [shoes.id], userId: 'bob', role: 'buyer' })
+    await claims.add({ actorId: 'bob', wishIds: [shoes.id], userId: 'cat', role: 'gifter' })
     await wishes.setStatus({ actorId: 'bob', wishId: shoes.id, status: 'purchased' })
 
     await expect(lists.read({ viewerId: 'cat', listId: list.id })).resolves.toMatchObject({

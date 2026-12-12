@@ -9,7 +9,8 @@ const props = defineProps<{
   wishes: ClaimedWish[]
   people: Person[]
   viewerId?: string
-  setClaimers: ({ wish, role, userIds }: { wish: ClaimedWish, role: ClaimRole, userIds: string[] }) => Promise<unknown>
+  addClaimer: ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => Promise<unknown>
+  removeClaimer: ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => Promise<unknown>
   setStatus: ({ wish, status }: { wish: ClaimedWish, status: ClaimStatus | null }) => Promise<ClaimStatus | null>
   claimForMe: ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) => Promise<unknown>
 }>()
@@ -155,7 +156,8 @@ const saveStatus = (wish: ClaimedWish) => {
           :value="row.original[role.key]"
           :people="people"
           :label="`${role.label} of ${row.original.item}`"
-          :save="(userIds: string[]) => setClaimers({ wish: row.original, role: role.key, userIds })"
+          :add="(userId: string) => addClaimer({ wish: row.original, role: role.key, userId })"
+          :remove="(userId: string) => removeClaimer({ wish: row.original, role: role.key, userId })"
         />
       </template>
 

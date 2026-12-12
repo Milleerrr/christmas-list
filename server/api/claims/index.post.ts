@@ -10,5 +10,5 @@ export default defineEventHandler(async (event) => {
   const userId = getUserId(event)
   const { wishIds, role } = await readValidatedBody(event, data => bodySchema.parse(data))
 
-  await useServices().wishes.claimForMe({ userId, wishIds, role })
+  await useServices().claims.add({ actorId: userId, wishIds, userId, role })
 })

@@ -5,7 +5,8 @@ const props = defineProps<{
   value: Person[]
   people: Person[]
   label: string
-  save: (userIds: string[]) => Promise<unknown>
+  add: (userId: string) => Promise<unknown>
+  remove: (userId: string) => Promise<unknown>
 }>()
 
 const stored = computed(() => props.value.map(person => person.id))
@@ -24,16 +25,20 @@ const items = computed(() => props.people.map(person => ({
 const chips = computed(() => selected.value.flatMap(id => props.people.find(person => person.id === id) ?? props.value.find(person => person.id === id) ?? []))
 
 const toggle = async (next: string[]) => {
+  const previous = selected.value
   selected.value = next
 
   try {
-    await props.save(next)
+    await Promise.all([
+      ...next.filter(id => !previous.includes(id)).map(id => props.add(id)),
+      ...previous.filter(id => !next.includes(id)).map(id => props.remove(id))
+    ])
   } catch {
     selected.value = stored.value
   }
 }
 
-const remove = (userId: string) => toggle(selected.value.filter(id => id !== userId))
+const removeChip = (userId: string) => toggle(selected.value.filter(id => id !== userId))
 </script>
 
 <template>
@@ -60,7 +65,7 @@ const remove = (userId: string) => toggle(selected.value.filter(id => id !== use
           size="xs"
           class="-me-1 p-0"
           :aria-label="`Remove ${person.name} from ${label}`"
-          @click="remove(person.id)"
+          @click="removeChip(person.id)"
         />
       </template>
     </UBadge>
@@ -88,7 +93,7 @@ const remove = (userId: string) => toggle(selected.value.filter(id => id !== use
           size="xs"
         />
       </span>
-      <span v-else>Add claimer</span>
+      <span v-else>Add</span>
     </USelectMenu>
   </div>
 </template>

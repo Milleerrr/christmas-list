@@ -5,4 +5,4 @@ import type { Person } from './user'
 export type ClaimRole = (typeof claimRoles)[number]
 export type ClaimStatus = NonNullable<SelectWish['status']>
 
-export type WishClaims = Pick<SelectWish, 'status'> & Record<ClaimRole, Person[]>
+export type Claimers = Record<ClaimRole, Person[]>

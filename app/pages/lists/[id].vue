@@ -35,26 +35,33 @@ const addWish = async (item: string) => {
   }
 }
 
-const changeClaims = async <T>({ failure, request }: { failure: string, request: () => Promise<T> }): Promise<T> => {
+const changeClaims = async ({ failure, request }: { failure: string, request: () => Promise<unknown> }): Promise<void> => {
   try {
-    const result = await request()
+    await request()
     await refresh()
-    return result
   } catch (error) {
     toast.add({ title: failure, description: errorMessage(error), color: 'error' })
     throw error
   }
 }
 
-const setClaimers = ({ wish, role, userIds }: { wish: ClaimedWish, role: ClaimRole, userIds: string[] }) => changeClaims({
-  failure: 'Could not change the claimers',
-  request: () => $fetch(`/api/wishes/${wish.id}/${role}`, { method: 'PUT', body: { userIds } })
+const addClaimer = ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => changeClaims({
+  failure: 'Could not add that claimer',
+  request: () => $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, { method: 'POST' })
 })
 
-const setStatus = async ({ wish, status }: { wish: ClaimedWish, status: ClaimStatus | null }) => (await changeClaims({
-  failure: 'Could not change the status',
-  request: () => $fetch(`/api/wishes/${wish.id}/status`, { method: 'PATCH', body: { status } })
-})).status
+const removeClaimer = ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => changeClaims({
+  failure: 'Could not remove that claimer',
+  request: () => $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, { method: 'DELETE' })
+})
+
+const setStatus = async ({ wish, status }: { wish: ClaimedWish, status: ClaimStatus | null }) => {
+  await changeClaims({
+    failure: 'Could not change the status',
+    request: () => $fetch(`/api/wishes/${wish.id}/status`, { method: 'PATCH', body: { status } })
+  })
+  return status
+}
 
 const claimForMe = ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) => changeClaims({
   failure: 'Could not claim those wishes',
@@ -106,7 +113,8 @@ const claimForMe = ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) =
           :wishes="list.wishes"
           :people="people ?? []"
           :viewer-id="viewer?.id"
-          :set-claimers="setClaimers"
+          :add-claimer="addClaimer"
+          :remove-claimer="removeClaimer"
           :set-status="setStatus"
           :claim-for-me="claimForMe"
         />
