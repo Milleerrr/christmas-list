@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { WishType } from '#shared/types/wish'
-import { wishStatusSchema } from '#shared/utils/wish'
+import { claimStatusSchema } from '#shared/utils/claims'
 import { capitalize } from 'lodash-es'
 
 const props = defineProps<{
-  type: WishType
+  type: WishType | 'status'
   value: string | null
   label: string
   save: (value: string | null) => Promise<string | null>
@@ -19,7 +19,7 @@ watch(stored, (value, previous) => {
   if (!saving && draft.value === previous) draft.value = value
 })
 
-const replaceIfUnchanged = (snapshot: string, next: string) => {
+const replaceIfUnchanged = ({ snapshot, next }: { snapshot: string, next: string }) => {
   if (draft.value === snapshot) {
     draft.value = next
   }
@@ -37,9 +37,9 @@ const commit = async () => {
   saving = true
   try {
     const value = props.type === 'status' ? snapshot || null : snapshot
-    replaceIfUnchanged(snapshot, (await props.save(value)) ?? '')
+    replaceIfUnchanged({ snapshot, next: (await props.save(value)) ?? '' })
   } catch {
-    replaceIfUnchanged(snapshot, stored.value)
+    replaceIfUnchanged({ snapshot, next: stored.value })
   } finally {
     saving = false
   }
@@ -60,7 +60,7 @@ const clear = async () => {
   await commit()
 }
 
-const wishStatusOptions = wishStatusSchema.map((status): { label: string, value: string } => ({
+const statusOptions = claimStatusSchema.map((status): { label: string, value: string } => ({
   label: capitalize(status),
   value: status
 }))
@@ -70,7 +70,7 @@ const wishStatusOptions = wishStatusSchema.map((status): { label: string, value:
   <USelect
     v-if="type === 'status'"
     v-model="draft"
-    :items="wishStatusOptions"
+    :items="statusOptions"
     :aria-label="label"
     variant="none"
     class="w-full"
@@ -94,7 +94,6 @@ const wishStatusOptions = wishStatusSchema.map((status): { label: string, value:
       />
     </template>
   </USelect>
-
   <div
     v-else
     class="flex w-full items-center"

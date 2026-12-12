@@ -1,4 +1,3 @@
-export default defineEventHandler(async (event) => {
-  await requireUserId(event)
+export default defineEventHandler(() => {
   return useServices().lists.years()
 })

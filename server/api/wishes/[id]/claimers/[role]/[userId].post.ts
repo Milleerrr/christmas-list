@@ -1,0 +1,15 @@
+import { z } from 'zod'
+import { claimRoleSchema } from '#shared/utils/claims'
+
+const paramsSchema = z.object({
+  id: z.uuid('Unknown wish'),
+  role: claimRoleSchema,
+  userId: z.string().min(1)
+})
+
+export default defineEventHandler(async (event) => {
+  const actorId = getUserId(event)
+  const { id: wishId, role, userId } = await getValidatedRouterParams(event, data => paramsSchema.parse(data))
+
+  await useServices().claims.add({ actorId, wishIds: [wishId], userId, role })
+})

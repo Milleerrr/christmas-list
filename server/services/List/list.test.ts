@@ -19,26 +19,9 @@ describe('lists', () => {
     testDb.createUser({ id: 'ann', name: 'Ann' })
     const { lists } = createService({ db: testDb.db })
 
-    await lists.create('ann', 2026)
+    await lists.create({ ownerId: 'ann', year: 2026 })
 
-    await expect(lists.create('ann', 2026)).rejects.toMatchObject({ statusCode: 409 })
-  })
-
-  test('lets two users each have a list for the same year', async () => {
-    testDb.createUser({ id: 'ann', name: 'Ann' })
-    testDb.createUser({ id: 'bob', name: 'Bob' })
-    const { lists } = createService({ db: testDb.db })
-
-    await expect(lists.create('ann', 2026)).resolves.toMatchObject({ year: 2026 })
-    await expect(lists.create('bob', 2026)).resolves.toMatchObject({ year: 2026 })
-  })
-
-  test('lets one user have a list in each of two years', async () => {
-    testDb.createUser({ id: 'ann', name: 'Ann' })
-    const { lists } = createService({ db: testDb.db })
-
-    await expect(lists.create('ann', 2026)).resolves.toMatchObject({ year: 2026 })
-    await expect(lists.create('ann', 2027)).resolves.toMatchObject({ year: 2027 })
+    await expect(lists.create({ ownerId: 'ann', year: 2026 })).rejects.toMatchObject({ statusCode: 409 })
   })
 
   test('offers this year and next when nobody has a list', async () => {
@@ -61,10 +44,10 @@ describe('lists', () => {
     testDb.createUser({ id: 'bob', name: 'Bob' })
     const { lists } = createService({ db: testDb.db })
 
-    await lists.create('ann', 2030)
-    await lists.create('ann', 2025)
-    await lists.create('bob', 2025)
-    await lists.create('bob', 2026)
+    await lists.create({ ownerId: 'ann', year: 2030 })
+    await lists.create({ ownerId: 'ann', year: 2025 })
+    await lists.create({ ownerId: 'bob', year: 2025 })
+    await lists.create({ ownerId: 'bob', year: 2026 })
 
     await expect(lists.years()).resolves.toEqual([2025, 2026, 2027, 2030])
   })
@@ -76,12 +59,12 @@ describe('lists', () => {
     testDb.createUser({ id: 'dan', name: 'Dan' })
     const { lists } = createService({ db: testDb.db })
 
-    const cat = await lists.create('cat', 2026)
-    const ann = await lists.create('ann', 2026)
-    const bob = await lists.create('bob', 2026)
-    await lists.create('dan', 2027)
+    const cat = await lists.create({ ownerId: 'cat', year: 2026 })
+    const ann = await lists.create({ ownerId: 'ann', year: 2026 })
+    const bob = await lists.create({ ownerId: 'bob', year: 2026 })
+    await lists.create({ ownerId: 'dan', year: 2027 })
 
-    await expect(lists.people('bob', 2026)).resolves.toEqual([
+    await expect(lists.people({ viewerId: 'bob', year: 2026 })).resolves.toEqual([
       { id: bob.id, ownerName: 'Bob', mine: true, wishCount: 0, ownerImage: null },
       { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0, ownerImage: null },
       { id: cat.id, ownerName: 'Cat', mine: false, wishCount: 0, ownerImage: null }
@@ -93,10 +76,10 @@ describe('lists', () => {
     testDb.createUser({ id: 'bob', name: 'Bob' })
     const { lists } = createService({ db: testDb.db })
 
-    const ann = await lists.create('ann', 2026)
-    await lists.create('bob', 2027)
+    const ann = await lists.create({ ownerId: 'ann', year: 2026 })
+    await lists.create({ ownerId: 'bob', year: 2027 })
 
-    await expect(lists.people('bob', 2026)).resolves.toEqual([
+    await expect(lists.people({ viewerId: 'bob', year: 2026 })).resolves.toEqual([
       { id: ann.id, ownerName: 'Ann', mine: false, wishCount: 0, ownerImage: null }
     ])
   })
@@ -105,47 +88,95 @@ describe('lists', () => {
     testDb.createUser({ id: 'ann', name: 'Ann' })
     testDb.createUser({ id: 'bob', name: 'Bob' })
     const { lists, wishes } = createService({ db: testDb.db })
-    const list = await lists.create('ann', 2026)
-    const shoes = await wishes.add('ann', list.id, {
-      title: 'Running shoes',
+    const list = await lists.create({ ownerId: 'ann', year: 2026 })
+    const shoes = await wishes.add({ userId: 'ann', listId: list.id, fields: {
+      item: 'Running shoes',
       link: 'https://shop.example/shoes',
-      size: 'UK 7',
-      colour: 'Navy',
-      quantity: '1 pair',
+      cost: '£80',
       notes: 'The wide fit'
-    })
-    const socks = await wishes.add('ann', list.id, { title: 'Socks' })
+    } })
+    const socks = await wishes.add({ userId: 'ann', listId: list.id, fields: { item: 'Socks' } })
 
-    await expect(lists.read('bob', list.id)).resolves.toEqual({
+    await expect(lists.read({ viewerId: 'bob', listId: list.id })).resolves.toEqual({
       id: list.id,
       year: 2026,
       ownerName: 'Ann',
       mine: false,
+      wishes: [
+        { ...shoes, status: null, buyer: [], gifter: [] },
+        { ...socks, status: null, buyer: [], gifter: [] }
+      ]
+    })
+    await expect(lists.read({ viewerId: 'ann', listId: list.id })).resolves.toMatchObject({ mine: true, wishes: [shoes, socks] })
+  })
+
+  test('another user sees every claim and status, while the owner sees none of them', async () => {
+    testDb.createUser({ id: 'ann', name: 'Ann' })
+    testDb.createUser({ id: 'bob', name: 'Bob' })
+    testDb.createUser({ id: 'cat', name: 'Cat' })
+    const { claims, lists, wishes } = createService({ db: testDb.db })
+    const list = await lists.create({ ownerId: 'ann', year: 2026 })
+    const shoes = await wishes.add({ userId: 'ann', listId: list.id, fields: { item: 'Shoes' } })
+    const socks = await wishes.add({ userId: 'ann', listId: list.id, fields: { item: 'Socks' } })
+    await claims.add({ actorId: 'bob', wishIds: [shoes.id], userId: 'bob', role: 'buyer' })
+    await claims.add({ actorId: 'bob', wishIds: [shoes.id], userId: 'cat', role: 'gifter' })
+    await wishes.setStatus({ actorId: 'bob', wishId: shoes.id, status: 'purchased' })
+
+    await expect(lists.read({ viewerId: 'cat', listId: list.id })).resolves.toMatchObject({
+      mine: false,
+      wishes: [
+        { ...shoes, status: 'purchased', buyer: [{ id: 'bob', name: 'Bob', image: null }], gifter: [{ id: 'cat', name: 'Cat', image: null }] },
+        { ...socks, status: null, buyer: [], gifter: [] }
+      ]
+    })
+    await expect(lists.read({ viewerId: 'ann', listId: list.id })).resolves.toEqual({
+      id: list.id,
+      year: 2026,
+      ownerName: 'Ann',
+      mine: true,
       wishes: [shoes, socks]
     })
-    await expect(lists.read('ann', list.id)).resolves.toMatchObject({ mine: true, wishes: [shoes, socks] })
+  })
+
+  test('the people to pick claimers from are everyone except the list owner', async () => {
+    testDb.createUser({ id: 'ann', name: 'Ann' })
+    testDb.createUser({ id: 'cat', name: 'Cat' })
+    testDb.createUser({ id: 'bob', name: 'Bob' })
+    const { lists } = createService({ db: testDb.db })
+    const list = await lists.create({ ownerId: 'ann', year: 2026 })
+
+    await expect(lists.claimablePeople(list.id)).resolves.toEqual([
+      { id: 'bob', name: 'Bob', image: null },
+      { id: 'cat', name: 'Cat', image: null }
+    ])
+  })
+
+  test('the people of a list that does not exist is a 404', async () => {
+    const { lists } = createService({ db: testDb.db })
+
+    await expect(lists.claimablePeople('nope')).rejects.toMatchObject({ statusCode: 404 })
   })
 
   test('opening a list that does not exist is a 404', async () => {
     testDb.createUser({ id: 'ann', name: 'Ann' })
     const { lists } = createService({ db: testDb.db })
 
-    await expect(lists.read('ann', 'nope')).rejects.toMatchObject({ statusCode: 404 })
+    await expect(lists.read({ viewerId: 'ann', listId: 'nope' })).rejects.toMatchObject({ statusCode: 404 })
   })
 
   test('every home summary counts the wishes on that list for that year', async () => {
     testDb.createUser({ id: 'ann', name: 'Ann' })
     testDb.createUser({ id: 'bob', name: 'Bob' })
     const { lists, wishes } = createService({ db: testDb.db })
-    const ann = await lists.create('ann', 2026)
-    const bob = await lists.create('bob', 2026)
-    const annNextYear = await lists.create('ann', 2027)
-    await wishes.add('ann', ann.id, { title: 'Socks' })
-    await wishes.add('ann', ann.id, { title: 'Scarf' })
-    await wishes.add('ann', annNextYear.id, { title: 'Hat' })
-    await wishes.add('bob', bob.id, { title: 'Book' })
+    const ann = await lists.create({ ownerId: 'ann', year: 2026 })
+    const bob = await lists.create({ ownerId: 'bob', year: 2026 })
+    const annNextYear = await lists.create({ ownerId: 'ann', year: 2027 })
+    await wishes.add({ userId: 'ann', listId: ann.id, fields: { item: 'Socks' } })
+    await wishes.add({ userId: 'ann', listId: ann.id, fields: { item: 'Scarf' } })
+    await wishes.add({ userId: 'ann', listId: annNextYear.id, fields: { item: 'Hat' } })
+    await wishes.add({ userId: 'bob', listId: bob.id, fields: { item: 'Book' } })
 
-    await expect(lists.people('ann', 2026)).resolves.toEqual([
+    await expect(lists.people({ viewerId: 'ann', year: 2026 })).resolves.toEqual([
       { id: ann.id, ownerName: 'Ann', mine: true, wishCount: 2, ownerImage: null },
       { id: bob.id, ownerName: 'Bob', mine: false, wishCount: 1, ownerImage: null }
     ])
@@ -155,10 +186,10 @@ describe('lists', () => {
     testDb.createUser({ id: 'ann', name: 'Ann', image: 'https://images.example/ann.png' })
     testDb.createUser({ id: 'bob', name: 'Bob' })
     const { lists } = createService({ db: testDb.db })
-    const ann = await lists.create('ann', 2026)
-    const bob = await lists.create('bob', 2026)
+    const ann = await lists.create({ ownerId: 'ann', year: 2026 })
+    const bob = await lists.create({ ownerId: 'bob', year: 2026 })
 
-    await expect(lists.people('bob', 2026)).resolves.toEqual([
+    await expect(lists.people({ viewerId: 'bob', year: 2026 })).resolves.toEqual([
       { id: bob.id, ownerName: 'Bob', ownerImage: null, mine: true, wishCount: 0 },
       { id: ann.id, ownerName: 'Ann', ownerImage: 'https://images.example/ann.png', mine: false, wishCount: 0 }
     ])
