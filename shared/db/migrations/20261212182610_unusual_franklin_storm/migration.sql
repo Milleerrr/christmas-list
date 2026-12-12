@@ -61,16 +61,26 @@ CREATE TABLE `wish` (
 	`item` text NOT NULL,
 	`link` text,
 	`cost` text,
-	`status` text,
-	`buyer` text,
-	`gifter` text,
 	`notes` text,
+	`status` text,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	CONSTRAINT `fk_wish_list_id_list_id_fk` FOREIGN KEY (`list_id`) REFERENCES `list`(`id`) ON DELETE CASCADE
+);
+--> statement-breakpoint
+CREATE TABLE `claim` (
+	`id` integer PRIMARY KEY AUTOINCREMENT,
+	`wish_id` text NOT NULL,
+	`user_id` text NOT NULL,
+	`role` text NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	CONSTRAINT `fk_claim_wish_id_wish_id_fk` FOREIGN KEY (`wish_id`) REFERENCES `wish`(`id`) ON DELETE CASCADE,
+	CONSTRAINT `fk_claim_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE INDEX `account_userId_idx` ON `account` (`user_id`);--> statement-breakpoint
 CREATE INDEX `session_userId_idx` ON `session` (`user_id`);--> statement-breakpoint
 CREATE INDEX `verification_identifier_idx` ON `verification` (`identifier`);--> statement-breakpoint
 CREATE UNIQUE INDEX `list_owner_year_idx` ON `list` (`owner_id`,`year`);--> statement-breakpoint
-CREATE INDEX `wish_list_position_idx` ON `wish` (`list_id`,`position`);
+CREATE INDEX `wish_list_position_idx` ON `wish` (`list_id`,`position`);--> statement-breakpoint
+CREATE UNIQUE INDEX `claim_wish_user_role_idx` ON `claim` (`wish_id`,`user_id`,`role`);--> statement-breakpoint
+CREATE INDEX `claim_user_idx` ON `claim` (`user_id`);

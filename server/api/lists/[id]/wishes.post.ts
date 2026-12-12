@@ -1,7 +1,7 @@
 import { newWishSchema } from '#shared/utils/wish'
 
 export default defineEventHandler(async (event) => {
-  const userId = await requireUserId(event)
+  const userId = getUserId(event)
   const id = getRouterParam(event, 'id')
 
   if (!id) {
@@ -10,5 +10,5 @@ export default defineEventHandler(async (event) => {
 
   const fields = await readValidatedBody(event, data => newWishSchema.parse(data))
 
-  return useServices().wishes.add(userId, id, fields)
+  return useServices().wishes.add({ userId, listId: id, fields })
 })

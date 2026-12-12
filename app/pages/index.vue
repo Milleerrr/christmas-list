@@ -157,7 +157,6 @@ async function signOut() {
                   v-if="person.ownerImage && !brokenPictures.has(person.id)"
                   :src="cardPicture(person.ownerImage)"
                   alt=""
-                  referrerpolicy="no-referrer"
                   class="aspect-4/3 w-full object-cover"
                   @error="pictureFailed(person.id)"
                 >

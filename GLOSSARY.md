@@ -29,15 +29,27 @@ One thing a **List owner** has asked for.
 _Avoid_: item, gift, present
 
 **Claim**:
-One **User**'s responsibility for getting a **Wish**. A **Wish** can have many.
+One **User**'s responsibility for a **Wish**, as its **Buyer** or its **Gifter**. A **Wish** can have many, and one **User** can hold both.
 _Avoid_: lock, reservation, hold
 
 **Claimer**:
-A **User** who holds a **Claim**.
-_Avoid_: buyer, owner
+A **User** who holds a **Claim**. Never the **List owner** of that **Wish**.
+_Avoid_: owner
+
+**Buyer**:
+A **Claimer** who gets the **Wish**. Several **Buyer**s on one **Wish** are splitting it.
+_Avoid_: purchaser
+
+**Gifter**:
+A **Claimer** the **Wish** is given from. Can be the **Buyer**, or someone else.
+_Avoid_: giver, sender
+
+**Unclaimed**:
+A **Wish** with no **Claimer**s.
 
 **Status**:
-Where a **Claim** sits: Claimed, Ordered, or Delivered.
+How far the **Claimer**s have got with a **Wish**: Claimed, Purchased, or Delivered. Never shown to the **List owner**.
+_Avoid_: Ordered, bought, progress
 
 **You're getting**:
 A **User**'s private view of their own **Claim**s for one **Christmas year**.

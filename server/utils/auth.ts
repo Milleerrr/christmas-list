@@ -6,7 +6,6 @@ import { getDb } from './db'
 
 let auth: Auth | undefined
 
-/** The app's Better Auth instance, built on first use. */
 export function getAuth(): Auth {
   auth ??= createAuth({
     db: getDb(),
@@ -20,17 +19,18 @@ export function getAuth(): Auth {
   return auth
 }
 
-/**
- * The signed-in **User**'s id, or a 401 when the request has no session.
- * Looked up once per request and kept on the event.
- */
-export async function requireUserId(event: H3Event): Promise<string> {
-  if (event.context.userId) return event.context.userId
-
+export async function requireUserId(event: H3Event): Promise<void> {
   const session = await getAuth().api.getSession({ headers: event.headers })
 
   if (!session) throw createError({ status: 401, message: 'Sign in first' })
 
   event.context.userId = session.user.id
-  return session.user.id
+}
+
+export function getUserId(event: H3Event): string {
+  const { userId } = event.context
+
+  if (!userId) throw new Error(`No signed-in user on ${event.path}: is it outside the auth middleware?`)
+
+  return userId
 }

@@ -11,6 +11,13 @@ export default defineNuxtConfig({
     enabled: true
   },
 
+  app: {
+    head: {
+      // Google profile pictures refuse requests that carry a Referer from another site.
+      meta: [{ name: 'referrer', content: 'no-referrer' }]
+    }
+  },
+
   css: ['~/assets/css/main.css'],
 
   ui: {

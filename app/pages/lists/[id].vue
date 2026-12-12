@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import type { Wish, WishFields } from '#shared/types/wish'
+import type { ClaimRole, ClaimStatus } from '#shared/types/claim'
+import type { ClaimedWish, Wish, WishFields } from '#shared/types/wish'
 
 const route = useRoute()
 const toast = useToast()
 
 const id = computed(() => String(route.params.id))
 const { data: list, status, refresh } = await useFetch(() => `/api/lists/${id.value}`)
+const { data: viewer } = await useFetch('/api/viewer')
+const { data: people } = await useFetch(() => `/api/lists/${id.value}/people`)
 
 const errorMessage = (error: unknown) => {
   return (error as { data?: { message?: string } }).data?.message ?? 'Please try again'
 }
 
-const editWish = async (wish: Wish, changes: Partial<WishFields>): Promise<Wish> => {
+const editWish = async ({ wish, changes }: { wish: Wish, changes: Partial<WishFields> }): Promise<Wish> => {
   try {
     const saved = await $fetch(`/api/wishes/${wish.id}`, { method: 'PATCH', body: changes })
     await refresh()
@@ -31,6 +34,32 @@ const addWish = async (item: string) => {
     throw error
   }
 }
+
+const changeClaims = async <T>({ failure, request }: { failure: string, request: () => Promise<T> }): Promise<T> => {
+  try {
+    const result = await request()
+    await refresh()
+    return result
+  } catch (error) {
+    toast.add({ title: failure, description: errorMessage(error), color: 'error' })
+    throw error
+  }
+}
+
+const setClaimers = ({ wish, role, userIds }: { wish: ClaimedWish, role: ClaimRole, userIds: string[] }) => changeClaims({
+  failure: 'Could not change the claimers',
+  request: () => $fetch(`/api/wishes/${wish.id}/${role}`, { method: 'PUT', body: { userIds } })
+})
+
+const setStatus = async ({ wish, status }: { wish: ClaimedWish, status: ClaimStatus | null }) => (await changeClaims({
+  failure: 'Could not change the status',
+  request: () => $fetch(`/api/wishes/${wish.id}/status`, { method: 'PATCH', body: { status } })
+})).status
+
+const claimForMe = ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) => changeClaims({
+  failure: 'Could not claim those wishes',
+  request: () => $fetch('/api/claims', { method: 'POST', body: { wishIds, role } })
+})
 </script>
 
 <template>
@@ -66,11 +95,20 @@ const addWish = async (item: string) => {
           {{ list.ownerName }}
         </h1>
 
-        <WishTable
+        <OwnerWishTable
+          v-if="list.mine"
           :wishes="list.wishes"
-          :editable="list.mine"
           :edit="editWish"
           :add="addWish"
+        />
+        <ClaimsTable
+          v-else
+          :wishes="list.wishes"
+          :people="people ?? []"
+          :viewer-id="viewer?.id"
+          :set-claimers="setClaimers"
+          :set-status="setStatus"
+          :claim-for-me="claimForMe"
         />
       </template>
     </UContainer>

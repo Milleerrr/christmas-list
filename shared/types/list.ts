@@ -1,5 +1,5 @@
 import type { SelectList } from '../db/schema'
-import type { Wish } from './wish'
+import type { ClaimedWish, Wish } from './wish'
 
 export type CreatedList = Pick<SelectList, 'id' | 'year'>
 
@@ -10,4 +10,8 @@ export type ListSummary = Pick<SelectList, 'id'> & {
   wishCount: number
 }
 
-export type ListView = Pick<SelectList, 'id' | 'year'> & { ownerName: string, mine: boolean, wishes: Wish[] }
+type ListViewBase = Pick<SelectList, 'id' | 'year'> & { ownerName: string }
+
+export type ListView
+  = | ListViewBase & { mine: true, wishes: Wish[] }
+    | ListViewBase & { mine: false, wishes: ClaimedWish[] }

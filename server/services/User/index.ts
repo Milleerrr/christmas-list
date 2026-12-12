@@ -22,4 +22,12 @@ export class UserService extends Service {
       where: { id: { in: userIds } }
     })
   }
+
+  async everyoneExcept(userId: string): Promise<Person[]> {
+    return this.db.query.user.findMany({
+      columns: { id: true, name: true, image: true },
+      where: { id: { ne: userId } },
+      orderBy: { name: 'asc' }
+    })
+  }
 }
