@@ -11,16 +11,19 @@ const link = z
   .pipe(z.url({ protocol: /^https?$/, message: 'Enter a web address' }).nullable())
   .nullable()
 
+export const wishStatusSchema = ['purchased', 'delivered'] as const
+
 const fields = {
-  title: z.string().trim().min(1, 'A wish needs a title').max(200),
+  item: z.string().trim().min(1, 'A wish needs a name').max(200),
   link,
-  size: optionalText(100),
-  colour: optionalText(100),
-  quantity: optionalText(100),
+  cost: optionalText(100),
+  status: z.enum(wishStatusSchema).nullable(),
+  buyer: optionalText(100),
+  gifter: optionalText(100),
   notes: optionalText(2000)
 }
 
-export const newWishSchema = z.object(fields).partial().required({ title: true })
+export const newWishSchema = z.object(fields).partial().required({ item: true })
 
 export const wishChangesSchema = z
   .object(fields)

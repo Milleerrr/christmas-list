@@ -6,16 +6,17 @@ import { Service } from '../Service'
 
 const wishColumns = {
   id: wish.id,
-  title: wish.title,
+  item: wish.item,
   link: wish.link,
-  size: wish.size,
-  colour: wish.colour,
-  quantity: wish.quantity,
+  cost: wish.cost,
+  status: wish.status,
+  buyer: wish.buyer,
+  gifter: wish.gifter,
   notes: wish.notes
 }
 
 export class WishService extends Service {
-  async add(userId: string, listId: string, fields: Pick<WishFields, 'title'> & Partial<WishFields>): Promise<Wish> {
+  async add(userId: string, listId: string, fields: Pick<WishFields, 'item'> & Partial<WishFields>): Promise<Wish> {
     await this.requireOwner(userId, listId)
 
     const [row] = await this.db

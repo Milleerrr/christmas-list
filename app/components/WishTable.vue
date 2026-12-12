@@ -12,11 +12,12 @@ const props = defineProps<{
 type Field = keyof WishFields
 
 const fields: { key: Field, label: string }[] = [
-  { key: 'title', label: 'Wish' },
+  { key: 'item', label: 'Wish' },
   { key: 'link', label: 'Link' },
-  { key: 'size', label: 'Size' },
-  { key: 'colour', label: 'Colour' },
-  { key: 'quantity', label: 'Quantity' },
+  { key: 'cost', label: 'Cost' },
+  { key: 'status', label: 'Status' },
+  { key: 'buyer', label: 'Buyer' },
+  { key: 'gifter', label: 'Gifter' },
   { key: 'notes', label: 'Notes' }
 ]
 
@@ -26,7 +27,7 @@ const columns: TableColumn<Row>[] = fields.map(field => ({
 }))
 
 const saveField = (wish: Row, field: Field) => {
-  return async (value: string) => (await props.edit!(wish, { [field]: value }))[field]
+  return async (value: string | null) => (await props.edit!(wish, { [field]: value }))[field]
 }
 
 const newTitle = ref('')
@@ -70,29 +71,13 @@ const addWish = async (event: Event) => {
         :key="field.key"
         #[`${field.key}-cell`]="{ row }"
       >
-        <div
+        <WishCell
           v-if="editable"
-          class="flex items-center"
-        >
-          <WishCell
-            :value="row.original[field.key]"
-            :label="`${field.label} of ${row.original.title}`"
-            :placeholder="field.key === 'title' ? 'Untitled' : undefined"
-            :save="saveField(row.original, field.key)"
-          />
-          <UButton
-            v-if="field.key === 'link' && row.original.link"
-            :to="row.original.link"
-            target="_blank"
-            rel="noopener noreferrer"
-            icon="i-lucide-external-link"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            class="me-1"
-            :aria-label="`Open the link for ${row.original.title}`"
-          />
-        </div>
+          :type="field.key"
+          :value="row.original[field.key]"
+          :label="`${field.label} of ${row.original.item}`"
+          :save="saveField(row.original, field.key)"
+        />
         <ULink
           v-else-if="field.key === 'link' && row.original.link"
           :to="row.original.link"

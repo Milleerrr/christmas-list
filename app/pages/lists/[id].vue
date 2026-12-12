@@ -22,9 +22,9 @@ const editWish = async (wish: Wish, changes: Partial<WishFields>): Promise<Wish>
   }
 }
 
-const addWish = async (title: string) => {
+const addWish = async (item: string) => {
   try {
-    await $fetch(`/api/lists/${id.value}/wishes`, { method: 'POST', body: { title } })
+    await $fetch(`/api/lists/${id.value}/wishes`, { method: 'POST', body: { item } })
     await refresh()
   } catch (error) {
     toast.add({ title: 'Could not add that wish', description: errorMessage(error), color: 'error' })

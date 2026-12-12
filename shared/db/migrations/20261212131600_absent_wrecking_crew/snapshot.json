@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "01287a97-5ba4-451a-9ef3-d37a3e2bd81d",
+  "id": "3c321d91-9273-48ea-9103-c7088ac1c622",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -442,7 +442,7 @@
     },
     {
       "table": "wish",
-      "name": "title",
+      "name": "item",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -462,7 +462,7 @@
     },
     {
       "table": "wish",
-      "name": "size",
+      "name": "cost",
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -472,7 +472,7 @@
     },
     {
       "table": "wish",
-      "name": "colour",
+      "name": "status",
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -482,7 +482,17 @@
     },
     {
       "table": "wish",
-      "name": "quantity",
+      "name": "buyer",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "wish",
+      "name": "gifter",
       "type": "text",
       "notNull": false,
       "autoincrement": false,

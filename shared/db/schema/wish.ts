@@ -10,11 +10,12 @@ export const wish = sqliteTable(
       .notNull()
       .references(() => list.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
-    title: text('title').notNull(),
+    item: text('item').notNull(),
     link: text('link'),
-    size: text('size'),
-    colour: text('colour'),
-    quantity: text('quantity'),
+    cost: text('cost'),
+    status: text('status'),
+    buyer: text('buyer'),
+    gifter: text('gifter'),
     notes: text('notes'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
