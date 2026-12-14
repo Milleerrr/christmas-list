@@ -12,17 +12,26 @@ const props = defineProps<{
 const savedClaimerIds = computed(() => props.value.map(person => person.id))
 const selectedClaimerIds = ref(savedClaimerIds.value)
 
-watch(savedClaimerIds, (value) => {
+watch(savedClaimerIds, value => {
   selectedClaimerIds.value = value
 })
 
-const claimerOptions = computed(() => props.people.map(person => ({
-  label: person.name,
-  value: person.id,
-  avatar: { src: person.image ?? undefined, alt: person.name }
-})))
+const claimerOptions = computed(() =>
+  props.people.map(person => ({
+    label: person.name,
+    value: person.id,
+    avatar: { src: person.image ?? undefined, alt: person.name }
+  }))
+)
 
-const selectedClaimers = computed(() => selectedClaimerIds.value.flatMap(id => props.people.find(person => person.id === id) ?? props.value.find(person => person.id === id) ?? []))
+const selectedClaimers = computed(() =>
+  selectedClaimerIds.value.flatMap(
+    id =>
+      props.people.find(person => person.id === id) ??
+      props.value.find(person => person.id === id) ??
+      []
+  )
+)
 
 const updateSelectedClaimers = async (next: string[]) => {
   const previous = selectedClaimerIds.value
@@ -38,7 +47,8 @@ const updateSelectedClaimers = async (next: string[]) => {
   }
 }
 
-const removeSelectedClaimer = (userId: string) => updateSelectedClaimers(selectedClaimerIds.value.filter(id => id !== userId))
+const removeSelectedClaimer = (userId: string) =>
+  updateSelectedClaimers(selectedClaimerIds.value.filter(id => id !== userId))
 </script>
 
 <template>
@@ -81,17 +91,14 @@ const removeSelectedClaimer = (userId: string) => updateSelectedClaimers(selecte
       trailing-icon=""
       size="xs"
       :content="{ align: 'start' }"
-      :ui="{ base: 'px-1 py-0.5 text-dimmed hover:text-default', content: 'w-56' }"
+      :ui="{
+        base: 'px-1 py-0.5 text-dimmed hover:text-default',
+        content: 'w-56'
+      }"
       @update:model-value="updateSelectedClaimers"
     >
-      <span
-        v-if="selectedClaimers.length"
-        class="flex items-center"
-      >
-        <UIcon
-          name="i-lucide-plus"
-          size="xs"
-        />
+      <span v-if="selectedClaimers.length" class="flex items-center">
+        <UIcon name="i-lucide-plus" size="xs" />
       </span>
       <span v-else>Add</span>
     </USelectMenu>
