@@ -5,7 +5,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH
 } from '../../shared/utils/password'
-import type { Db } from '../db/client'
+import type { Db } from '../utils/db'
 import * as schema from '../../shared/db/schema'
 
 type Deps = {

@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach } from 'vitest'
-import { migrateDatabase, openDatabase, type Db } from './client'
 import { user } from '../../shared/db/schema'
+import { migrateDatabase, openDatabase, type Db } from '../utils/db'
 
 /**
  * Gives each test a fresh, migrated SQLite file on disk.

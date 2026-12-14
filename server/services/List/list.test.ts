@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import createService from '../createService'
-import { useTestDatabase } from '../../db/test-database'
+import { useTestDatabase } from '../useTestDatabase'
 
 const testDb = useTestDatabase()
 

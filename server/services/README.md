@@ -54,7 +54,7 @@ async getViewerById(userId: string): Promise<Viewer> {
 
 If the two lists of columns drift, `return row` stops compiling. `db.query.<table>` covers reads. Writes, joins you shape yourself, and aggregates use `this.db.insert(…)`, `this.db.update(…)` and `this.db.select(…).from(…)`.
 
-Files in `shared/` never import from `app/` or `server/`. `shared/db/` holds the schema and migrations. The connection (`server/db/client.ts`) stays server-only.
+Files in `shared/` never import from `app/` or `server/`. `shared/db/` holds the schema and migrations. The connection (`server/utils/db.ts`) stays server-only.
 
 ## Transactions
 
