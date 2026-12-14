@@ -1,8 +1,6 @@
 import { getCurrentAndNextChristmasYears } from '#shared/utils/christmas-year'
 
-export function combineAndSortChristmasYears(
-  existingListYears: number[]
-): number[] {
+export function combineAndSortChristmasYears(existingListYears: number[]) {
   const availableYears = new Set([
     ...getCurrentAndNextChristmasYears(),
     ...existingListYears

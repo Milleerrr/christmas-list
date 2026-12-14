@@ -2,8 +2,8 @@ import { createError } from 'h3'
 import type { CreatedList, ListSummary, ListView } from '#shared/types/list'
 import type { UserSummary } from '#shared/types/user'
 import { list } from '../../../shared/db/schema'
-import { buildSortedListSummaries } from '../buildSortedListSummaries'
-import { combineAndSortChristmasYears } from '../combineAndSortChristmasYears'
+import { buildSortedListSummaries } from './buildSortedListSummaries'
+import { combineAndSortChristmasYears } from './combineAndSortChristmasYears'
 import { Service } from '../Service'
 
 export class ListService extends Service {

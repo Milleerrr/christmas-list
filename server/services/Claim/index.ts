@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { createError } from 'h3'
 import type { ClaimRole, Claimers } from '#shared/types/claim'
 import { claim } from '../../../shared/db/schema'
-import { groupClaimersByWishId } from '../groupClaimersByWishId'
+import { groupClaimersByWishId } from './groupClaimersByWishId'
 import { Service } from '../Service'
 
 export class ClaimService extends Service {
