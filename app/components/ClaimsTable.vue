@@ -1,81 +1,128 @@
 <script setup lang="ts">
 import type { ClaimRole, ClaimStatus } from '#shared/types/claim'
-import type { Person } from '#shared/types/user'
-import type { ClaimedWish } from '#shared/types/wish'
+import type { UserSummary } from '#shared/types/user'
+import type { WishWithClaims } from '#shared/types/wish'
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 import { uniqBy } from 'lodash-es'
 
 const props = defineProps<{
-  wishes: ClaimedWish[]
-  people: Person[]
+  wishes: WishWithClaims[]
+  people: UserSummary[]
   viewerId?: string
-  addClaimer: ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => Promise<unknown>
-  removeClaimer: ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => Promise<unknown>
-  setStatus: ({ wish, status }: { wish: ClaimedWish, status: ClaimStatus | null }) => Promise<ClaimStatus | null>
-  claimForMe: ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) => Promise<unknown>
+  addClaimer: ({
+    wish,
+    role,
+    userId
+  }: {
+    wish: WishWithClaims
+    role: ClaimRole
+    userId: string
+  }) => Promise<unknown>
+  removeClaimer: ({
+    wish,
+    role,
+    userId
+  }: {
+    wish: WishWithClaims
+    role: ClaimRole
+    userId: string
+  }) => Promise<unknown>
+  setStatus: ({
+    wish,
+    status
+  }: {
+    wish: WishWithClaims
+    status: ClaimStatus | null
+  }) => Promise<ClaimStatus | null>
+  claimForMe: ({
+    wishIds,
+    role
+  }: {
+    wishIds: string[]
+    role: ClaimRole
+  }) => Promise<unknown>
 }>()
 
-const roles: { key: ClaimRole, label: string }[] = [
+const roles: { key: ClaimRole; label: string }[] = [
   { key: 'buyer', label: 'Buyer' },
   { key: 'gifter', label: 'Gifter' }
 ]
 
-const columns: TableColumn<ClaimedWish>[] = [
+const columns: TableColumn<WishWithClaims>[] = [
   { id: 'select' },
   ...wishFields.map(field => ({ accessorKey: field.key, header: field.label })),
   { id: 'status', header: 'Status' },
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
 
-const claimersOf = (wish: ClaimedWish) => [...wish.buyer, ...wish.gifter]
+const getBuyersAndGifters = (wish: WishWithClaims) => [
+  ...wish.buyer,
+  ...wish.gifter
+]
 
-const filter = ref('all')
+const selectedClaimerFilter = ref('all')
 
-const filterItems = computed(() => [
+const claimerFilterOptions = computed(() => [
   { label: 'All wishes', value: 'all' },
-  ...props.viewerId ? [{ label: 'Me', value: 'me' }] : [],
+  ...(props.viewerId ? [{ label: 'Me', value: 'me' }] : []),
   { label: 'Unclaimed', value: 'unclaimed' },
-  ...uniqBy(props.wishes.flatMap(claimersOf), 'id')
+  ...uniqBy(props.wishes.flatMap(getBuyersAndGifters), 'id')
     .filter(person => person.id !== props.viewerId)
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map(person => ({ label: person.name, value: person.id, avatar: { src: person.image ?? undefined, alt: person.name } }))
+    .map(person => ({
+      label: person.name,
+      value: person.id,
+      avatar: { src: person.image ?? undefined, alt: person.name }
+    }))
 ])
 
-watch(filterItems, (items) => {
-  if (!items.some(item => item.value === filter.value)) filter.value = 'all'
+watch(claimerFilterOptions, items => {
+  if (!items.some(item => item.value === selectedClaimerFilter.value))
+    selectedClaimerFilter.value = 'all'
 })
 
-const visibleWishes = computed(() => props.wishes.filter((wish) => {
-  if (filter.value === 'all') return true
-  if (filter.value === 'unclaimed') return claimersOf(wish).length === 0
+const visibleWishes = computed(() =>
+  props.wishes.filter(wish => {
+    if (selectedClaimerFilter.value === 'all') return true
+    if (selectedClaimerFilter.value === 'unclaimed')
+      return getBuyersAndGifters(wish).length === 0
 
-  const userId = filter.value === 'me' ? props.viewerId : filter.value
-  return claimersOf(wish).some(person => person.id === userId)
-}))
+    const userId =
+      selectedClaimerFilter.value === 'me'
+        ? props.viewerId
+        : selectedClaimerFilter.value
+    return getBuyersAndGifters(wish).some(person => person.id === userId)
+  })
+)
 
 const rowSelection = ref<Record<string, boolean>>({})
 
-const selectedIds = computed(() => visibleWishes.value.map(wish => wish.id).filter(id => rowSelection.value[id]))
+const selectedWishIds = computed(() =>
+  visibleWishes.value.map(wish => wish.id).filter(id => rowSelection.value[id])
+)
 
 const claiming = ref(false)
 
-const claimSelected = async (role: ClaimRole) => {
+const claimSelectedWishes = async (role: ClaimRole) => {
   claiming.value = true
   try {
-    await props.claimForMe({ wishIds: selectedIds.value, role })
+    await props.claimForMe({ wishIds: selectedWishIds.value, role })
     rowSelection.value = {}
   } finally {
     claiming.value = false
   }
 }
 
-const claimItems = computed((): DropdownMenuItem[] => roles.map(role => ({
-  label: `As ${role.label.toLowerCase()}`,
-  onSelect: () => claimSelected(role.key)
-})))
+const claimRoleOptions = computed((): DropdownMenuItem[] =>
+  roles.map(role => ({
+    label: `As ${role.label.toLowerCase()}`,
+    onSelect: () => claimSelectedWishes(role.key)
+  }))
+)
 
-const saveStatus = (wish: ClaimedWish) => {
-  return (value: string | null) => props.setStatus({ wish, status: value as ClaimStatus | null })
+const setSaveStatus = (wish: WishWithClaims) => {
+  return (value: string | null) =>
+    props.setStatus({ wish, status: value as ClaimStatus | null })
 }
 </script>
 
@@ -83,8 +130,8 @@ const saveStatus = (wish: ClaimedWish) => {
   <div class="flex min-w-0 flex-col gap-3">
     <div class="flex flex-wrap items-center gap-3">
       <USelectMenu
-        v-model="filter"
-        :items="filterItems"
+        v-model="selectedClaimerFilter"
+        :items="claimerFilterOptions"
         value-key="value"
         :search-input="false"
         aria-label="Filter by claimer"
@@ -93,11 +140,11 @@ const saveStatus = (wish: ClaimedWish) => {
       />
 
       <div
-        v-if="selectedIds.length"
+        v-if="selectedWishIds.length"
         class="flex items-center gap-2 text-sm"
       >
-        <span class="text-muted">{{ selectedIds.length }} selected</span>
-        <UDropdownMenu :items="claimItems">
+        <span class="text-muted">{{ selectedWishIds.length }} selected</span>
+        <UDropdownMenu :items="claimRoleOptions">
           <UButton
             label="Claim for me"
             trailing-icon="i-lucide-chevron-down"
@@ -119,14 +166,21 @@ const saveStatus = (wish: ClaimedWish) => {
       v-model:row-selection="rowSelection"
       :data="visibleWishes"
       :columns="columns"
-      :get-row-id="(row: ClaimedWish) => row.id"
+      :get-row-id="(row: WishWithClaims) => row.id"
       empty="No wishes yet."
     >
       <template #select-header="{ table }">
         <UCheckbox
-          :model-value="table.getIsSomePageRowsSelected() ? 'indeterminate' : table.getIsAllPageRowsSelected()"
+          :model-value="
+            table.getIsSomePageRowsSelected()
+              ? 'indeterminate'
+              : table.getIsAllPageRowsSelected()
+          "
           aria-label="Select all"
-          @update:model-value="(value: boolean | 'indeterminate') => table.toggleAllPageRowsSelected(!!value)"
+          @update:model-value="
+            (value: boolean | 'indeterminate') =>
+              table.toggleAllPageRowsSelected(!!value)
+          "
         />
       </template>
 
@@ -134,7 +188,9 @@ const saveStatus = (wish: ClaimedWish) => {
         <UCheckbox
           :model-value="row.getIsSelected()"
           :aria-label="`Select ${row.original.item}`"
-          @update:model-value="(value: boolean | 'indeterminate') => row.toggleSelected(!!value)"
+          @update:model-value="
+            (value: boolean | 'indeterminate') => row.toggleSelected(!!value)
+          "
         />
       </template>
 
@@ -143,7 +199,7 @@ const saveStatus = (wish: ClaimedWish) => {
           type="status"
           :value="row.original.status"
           :label="`Status of ${row.original.item}`"
-          :save="saveStatus(row.original)"
+          :save="setSaveStatus(row.original)"
         />
       </template>
 
@@ -156,8 +212,14 @@ const saveStatus = (wish: ClaimedWish) => {
           :value="row.original[role.key]"
           :people="people"
           :label="`${role.label} of ${row.original.item}`"
-          :add="(userId: string) => addClaimer({ wish: row.original, role: role.key, userId })"
-          :remove="(userId: string) => removeClaimer({ wish: row.original, role: role.key, userId })"
+          :add="
+            (userId: string) =>
+              addClaimer({ wish: row.original, role: role.key, userId })
+          "
+          :remove="
+            (userId: string) =>
+              removeClaimer({ wish: row.original, role: role.key, userId })
+          "
         />
       </template>
 
@@ -166,10 +228,7 @@ const saveStatus = (wish: ClaimedWish) => {
         :key="field.key"
         #[`${field.key}-cell`]="{ row }"
       >
-        <WishFieldCell
-          :field="field.key"
-          :value="row.original[field.key]"
-        />
+        <WishFieldCell :field="field.key" :value="row.original[field.key]" />
       </template>
     </UTable>
   </div>

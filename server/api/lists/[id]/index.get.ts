@@ -1,4 +1,4 @@
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   const viewerId = getUserId(event)
   const id = getRouterParam(event, 'id')
 
@@ -6,5 +6,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 400, message: 'List ID is required' })
   }
 
-  return useServices().lists.read({ viewerId, listId: id })
+  return useServices().lists.getListForViewer({ viewerId, listId: id })
 })

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { WishType } from '#shared/types/wish'
+import type { WishFieldName } from '#shared/types/wish'
 
 defineProps<{
-  field: WishType
+  field: WishFieldName
   value: string | null
 }>()
 </script>
@@ -17,14 +17,9 @@ defineProps<{
     class="flex items-center gap-1.5 text-primary"
   >
     <span class="truncate underline">{{ value }}</span>
-    <UIcon
-      name="i-lucide-external-link"
-      class="size-3.5 shrink-0"
-    />
+    <UIcon name="i-lucide-external-link" class="size-3.5 shrink-0" />
   </ULink>
-  <span
-    v-else
-    :title="value ?? undefined"
-    class="block truncate"
-  >{{ value }}</span>
+  <span v-else :title="value ?? undefined" class="block truncate">{{
+    value
+  }}</span>
 </template>

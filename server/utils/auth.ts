@@ -30,7 +30,10 @@ export async function requireUserId(event: H3Event): Promise<void> {
 export function getUserId(event: H3Event): string {
   const { userId } = event.context
 
-  if (!userId) throw new Error(`No signed-in user on ${event.path}: is it outside the auth middleware?`)
+  if (!userId)
+    throw new Error(
+      `No signed-in user on ${event.path}: is it outside the auth middleware?`
+    )
 
   return userId
 }

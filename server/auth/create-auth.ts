@@ -1,7 +1,10 @@
 import { betterAuth } from 'better-auth/minimal'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { haveIBeenPwned } from 'better-auth/plugins/haveibeenpwned'
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../shared/utils/password'
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH
+} from '../../shared/utils/password'
 import type { Db } from '../db/client'
 import * as schema from '../../shared/db/schema'
 
@@ -9,7 +12,7 @@ type Deps = {
   db: Db
   baseURL: string
   secret: string
-  google: { clientId: string, clientSecret: string }
+  google: { clientId: string; clientSecret: string }
 }
 
 export function createAuth(deps: Deps) {
@@ -39,7 +42,8 @@ export function createAuth(deps: Deps) {
     },
     plugins: [
       haveIBeenPwned({
-        customPasswordCompromisedMessage: 'This password has appeared in a data breach. Please choose a different one.'
+        customPasswordCompromisedMessage:
+          'This password has appeared in a data breach. Please choose a different one.'
       })
     ],
     socialProviders: {

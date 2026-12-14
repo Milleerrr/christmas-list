@@ -9,13 +9,16 @@ Business logic lives here, one folder per domain concept (`User/`, later `List/`
    ```ts
    const querySchema = z.object({ userId: z.string().trim().min(1) })
 
-   export default defineEventHandler(async (event) => {
-     const { userId } = await getValidatedQuery(event, data => querySchema.parse(data))
-     return useServices().users.viewer(userId)
+   export default defineEventHandler(async event => {
+     const { userId } = await getValidatedQuery(event, data =>
+       querySchema.parse(data)
+     )
+     return useServices().users.getViewerById(userId)
    })
    ```
 
    The return type flows through to `$fetch` / `useFetch` on the frontend.
+
 2. **Service method** in `server/services/<Concept>/index.ts`, on a class that extends `Service`. It takes already-parsed input and reads the database through `this.db`. It reaches other services through `this.services`. Register new classes in `server/services/index.ts`.
 3. **Expected failures** throw h3's `createError({ status: 404, message: 'Unknown user' })`, imported from `h3`. Anything else thrown is a bug: Nitro returns a 500 and hides the message in production.
 4. **Response type** in `shared/types/<concept>.ts`, derived from the row type with `Pick` (see [Types](#types)). Annotate the service method with it. If a form needs the same Zod schema as a route, move that schema to `shared/utils/`.
@@ -39,13 +42,13 @@ There are two kinds, and the second is built from the first:
 The service selects the same columns, so the row it reads is the response with no mapping:
 
 ```ts
-async viewer(userId: string): Promise<Viewer> {
-  const row = await this.db.query.user.findFirst({
+async getViewerById(userId: string): Promise<Viewer> {
+  const viewer = await this.db.query.user.findFirst({
     columns: { id: true, name: true, image: true, email: true },
     where: eq(user.id, userId)
   })
-  if (!row) throw createError({ status: 404, message: `Unknown user: ${userId}` })
-  return row
+  if (!viewer) throw createError({ status: 404, message: `Unknown user: ${userId}` })
+  return viewer
 }
 ```
 

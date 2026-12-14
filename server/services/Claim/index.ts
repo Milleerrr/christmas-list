@@ -2,45 +2,97 @@ import { and, eq } from 'drizzle-orm'
 import { createError } from 'h3'
 import type { ClaimRole, Claimers } from '#shared/types/claim'
 import { claim } from '../../../shared/db/schema'
+import { groupClaimersByWishId } from '../groupClaimersByWishId'
 import { Service } from '../Service'
 
 export class ClaimService extends Service {
-  async add({ actorId, wishIds, userId, role }: { actorId: string, wishIds: string[], userId: string, role: ClaimRole }): Promise<void> {
-    await this.requireClaimable({ actorId, wishIds, userIds: [userId] })
+  async add({
+    actingUserId,
+    wishIds,
+    claimerId,
+    role
+  }: {
+    actingUserId: string
+    wishIds: string[]
+    claimerId: string
+    role: ClaimRole
+  }): Promise<void> {
+    await this.validateClaimChange({
+      actingUserId,
+      wishIds,
+      claimerIds: [claimerId]
+    })
 
     await this.db
       .insert(claim)
-      .values([...new Set(wishIds)].map(wishId => ({ wishId, userId, role })))
+      .values(
+        [...new Set(wishIds)].map(wishId => ({
+          wishId,
+          userId: claimerId,
+          role
+        }))
+      )
       .onConflictDoNothing()
   }
 
-  async remove({ actorId, wishId, userId, role }: { actorId: string, wishId: string, userId: string, role: ClaimRole }): Promise<void> {
-    await this.requireClaimable({ actorId, wishIds: [wishId], userIds: [] })
+  async remove({
+    actingUserId,
+    wishId,
+    claimerId,
+    role
+  }: {
+    actingUserId: string
+    wishId: string
+    claimerId: string
+    role: ClaimRole
+  }): Promise<void> {
+    await this.validateClaimChange({
+      actingUserId,
+      wishIds: [wishId],
+      claimerIds: []
+    })
 
-    await this.db.delete(claim).where(and(eq(claim.wishId, wishId), eq(claim.userId, userId), eq(claim.role, role)))
+    await this.db
+      .delete(claim)
+      .where(
+        and(
+          eq(claim.wishId, wishId),
+          eq(claim.userId, claimerId),
+          eq(claim.role, role)
+        )
+      )
   }
 
-  async forWishes(wishIds: string[]): Promise<Map<string, Claimers>> {
-    const byWish = new Map(wishIds.map((wishId): [string, Claimers] => [wishId, { buyer: [], gifter: [] }]))
-    if (wishIds.length === 0) return byWish
+  async getClaimersByWishId(wishIds: string[]): Promise<Map<string, Claimers>> {
+    if (wishIds.length === 0) return groupClaimersByWishId(wishIds, [])
 
-    const rows = await this.db.query.claim.findMany({
+    const claims = await this.db.query.claim.findMany({
       columns: { wishId: true, role: true },
       where: { wishId: { in: wishIds } },
       orderBy: { id: 'asc' },
       with: { user: { columns: { id: true, name: true, image: true } } }
     })
 
-    for (const { wishId, role, user } of rows) byWish.get(wishId)?.[role].push(user)
-
-    return byWish
+    return groupClaimersByWishId(wishIds, claims)
   }
 
-  private async requireClaimable({ actorId, wishIds, userIds }: { actorId: string, wishIds: string[], userIds: string[] }): Promise<void> {
-    const listIds = await this.services.wishes.listIdsOf(wishIds)
-    await this.services.lists.requireNotOwner({ userIds: [actorId, ...userIds], listIds })
+  private async validateClaimChange({
+    actingUserId,
+    wishIds,
+    claimerIds
+  }: {
+    actingUserId: string
+    wishIds: string[]
+    claimerIds: string[]
+  }): Promise<void> {
+    const listIds = await this.services.wishes.getListIdsForWishes(wishIds)
+    await this.services.lists.ensureUsersDoNotOwnLists({
+      userIds: [actingUserId, ...claimerIds],
+      listIds
+    })
 
-    const found = await this.services.users.people(userIds)
-    if (found.length !== userIds.length) throw createError({ status: 404, message: 'Unknown user' })
+    const existingUsers = await this.services.users.getUsersByIds(claimerIds)
+    if (existingUsers.length !== claimerIds.length)
+      throw createError({ status: 404, message: 'Unknown user' })
   }
 }

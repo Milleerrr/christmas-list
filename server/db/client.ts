@@ -6,7 +6,9 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { relations } from '../../shared/db/schema/relations.ts'
 
-const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../shared/db/migrations', import.meta.url))
+const MIGRATIONS_FOLDER = fileURLToPath(
+  new URL('../../shared/db/migrations', import.meta.url)
+)
 
 export type Db = ReturnType<typeof openDatabase>
 

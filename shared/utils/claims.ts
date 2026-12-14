@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const claimStatusSchema = ['purchased', 'delivered'] as const
+export const claimStatuses = ['purchased', 'delivered'] as const
 
 export const claimRoles = ['buyer', 'gifter'] as const
 

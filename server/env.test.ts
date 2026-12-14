@@ -11,13 +11,19 @@ const valid = {
 
 describe('parseEnv', () => {
   test('returns the validated environment', () => {
-    expect(parseEnv({ ...valid, DATABASE_URL: ' .data/test.sqlite ' })).toEqual(valid)
+    expect(parseEnv({ ...valid, DATABASE_URL: ' .data/test.sqlite ' })).toEqual(
+      valid
+    )
   })
 
   test.each([
     ['unset', { ...valid, DATABASE_URL: undefined }, 'DATABASE_URL is missing'],
     ['blank', { ...valid, DATABASE_URL: '  ' }, 'DATABASE_URL is blank'],
-    ['unset', { ...valid, BETTER_AUTH_SECRET: undefined }, 'BETTER_AUTH_SECRET is missing']
+    [
+      'unset',
+      { ...valid, BETTER_AUTH_SECRET: undefined },
+      'BETTER_AUTH_SECRET is missing'
+    ]
   ])('refuses a variable that is %s, naming it', (_, source, problem) => {
     expect(() => parseEnv(source)).toThrow(InvalidEnvError)
     expect(() => parseEnv(source)).toThrow(problem)
@@ -31,14 +37,20 @@ describe('parseEnv', () => {
   })
 
   test('refuses a DATABASE_URL that is not a SQLite file', () => {
-    expect(() => parseEnv({ ...valid, DATABASE_URL: 'postgres://localhost/db' })).toThrow('DATABASE_URL must be a SQLite file path')
+    expect(() =>
+      parseEnv({ ...valid, DATABASE_URL: 'postgres://localhost/db' })
+    ).toThrow('DATABASE_URL must be a SQLite file path')
   })
 
   test('refuses a BETTER_AUTH_SECRET shorter than 32 characters', () => {
-    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: 'short' })).toThrow('BETTER_AUTH_SECRET must be at least 32 characters')
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: 'short' })).toThrow(
+      'BETTER_AUTH_SECRET must be at least 32 characters'
+    )
   })
 
   test('refuses a BETTER_AUTH_URL that is not a URL', () => {
-    expect(() => parseEnv({ ...valid, BETTER_AUTH_URL: 'localhost' })).toThrow('BETTER_AUTH_URL must be a URL')
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_URL: 'localhost' })).toThrow(
+      'BETTER_AUTH_URL must be a URL'
+    )
   })
 })

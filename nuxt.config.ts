@@ -1,9 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: [
-    '@nuxt/eslint',
-    '@nuxt/ui'
-  ],
+  modules: ['@nuxt/eslint', '@nuxt/ui'],
 
   ssr: false,
 
@@ -36,16 +33,17 @@ export default defineNuxtConfig({
     // Paths are relative to `.nuxt/tsconfig.node.json`. Puts root scripts and
     // configs in a project so type-aware lint rules can check them.
     nodeTsConfig: {
-      include: ['../drizzle.config.ts', '../vitest.config.ts', '../scripts/**/*.ts']
+      include: [
+        '../drizzle.config.ts',
+        '../vitest.config.ts',
+        '../scripts/**/*.ts'
+      ]
     }
   },
 
   eslint: {
     config: {
-      stylistic: {
-        commaDangle: 'never',
-        braceStyle: '1tbs'
-      },
+      stylistic: false,
       typescript: {
         // Recommended type-checked rules, matching ai-pc-chatbot. Strict is a larger set.
         strict: false,

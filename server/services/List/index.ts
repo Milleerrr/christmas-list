@@ -1,85 +1,142 @@
 import { createError } from 'h3'
 import type { CreatedList, ListSummary, ListView } from '#shared/types/list'
-import type { Person } from '#shared/types/user'
-import { alwaysOfferedYears } from '#shared/utils/christmas-year'
+import type { UserSummary } from '#shared/types/user'
 import { list } from '../../../shared/db/schema'
+import { buildSortedListSummaries } from '../buildSortedListSummaries'
+import { combineAndSortChristmasYears } from '../combineAndSortChristmasYears'
 import { Service } from '../Service'
 
 export class ListService extends Service {
-  async create({ ownerId, year }: { ownerId: string, year: number }): Promise<CreatedList> {
-    const [row] = await this.db
+  async create({
+    ownerId,
+    year
+  }: {
+    ownerId: string
+    year: number
+  }): Promise<CreatedList> {
+    const [createdList] = await this.db
       .insert(list)
       .values({ ownerId, year })
       .onConflictDoNothing({ target: [list.ownerId, list.year] })
       .returning({ id: list.id, year: list.year })
 
-    if (!row) throw createError({ status: 409, message: `You already have a list for ${year}` })
+    if (!createdList)
+      throw createError({
+        status: 409,
+        message: `You already have a list for ${year}`
+      })
 
-    return row
+    return createdList
   }
 
-  async ownerId(listId: string): Promise<string> {
-    const row = await this.db.query.list.findFirst({
+  async getListOwnerId(listId: string): Promise<string> {
+    const foundList = await this.db.query.list.findFirst({
       columns: { ownerId: true },
       where: { id: listId }
     })
 
-    if (!row) throw createError({ status: 404, message: 'Unknown list' })
+    if (!foundList) throw createError({ status: 404, message: 'Unknown list' })
 
-    return row.ownerId
+    return foundList.ownerId
   }
 
-  async requireOwner({ userId, listId }: { userId: string, listId: string }): Promise<void> {
-    if (await this.ownerId(listId) !== userId) throw createError({ status: 403, message: 'Only the list owner can do that' })
+  async requireListOwner({
+    userId,
+    listId
+  }: {
+    userId: string
+    listId: string
+  }): Promise<void> {
+    if ((await this.getListOwnerId(listId)) !== userId)
+      throw createError({
+        status: 403,
+        message: 'Only the list owner can do that'
+      })
   }
 
-  async requireNotOwner({ userIds, listIds }: { userIds: string[], listIds: string[] }): Promise<void> {
+  async ensureUsersDoNotOwnLists({
+    userIds,
+    listIds
+  }: {
+    userIds: string[]
+    listIds: string[]
+  }): Promise<void> {
     const uniqueListIds = [...new Set(listIds)]
-    const rows = await this.db.query.list.findMany({
+    const listOwners = await this.db.query.list.findMany({
       columns: { ownerId: true },
       where: { id: { in: uniqueListIds } }
     })
 
-    if (rows.length !== uniqueListIds.length) throw createError({ status: 404, message: 'Unknown list' })
-    if (rows.some(row => userIds.includes(row.ownerId))) throw createError({ status: 403, message: 'The list owner can\'t do that' })
+    if (listOwners.length !== uniqueListIds.length)
+      throw createError({ status: 404, message: 'Unknown list' })
+    if (listOwners.some(listOwner => userIds.includes(listOwner.ownerId)))
+      throw createError({
+        status: 403,
+        message: "The list owner can't do that"
+      })
   }
 
-  async read({ viewerId, listId }: { viewerId: string, listId: string }): Promise<ListView> {
-    const { id, year, ownerId } = await this.find(listId)
-    const [owner] = await this.services.users.people([ownerId])
+  async getListForViewer({
+    viewerId,
+    listId
+  }: {
+    viewerId: string
+    listId: string
+  }): Promise<ListView> {
+    const { id, year, ownerId } = await this.getListById(listId)
+    const [owner] = await this.services.users.getUsersByIds([ownerId])
 
     if (!owner) throw createError({ status: 404, message: 'Unknown list' })
 
-    const base = { id, year, ownerName: owner.name }
+    const listDetails = { id, year, ownerName: owner.name }
+    const isListOwner = ownerId === viewerId
 
-    if (ownerId === viewerId) return { ...base, mine: true, wishes: await this.services.wishes.forList(id) }
+    if (isListOwner)
+      return {
+        ...listDetails,
+        mine: true,
+        wishes: await this.services.wishes.getWishesForList(id)
+      }
 
-    return { ...base, mine: false, wishes: await this.services.wishes.claimedForList(id) }
+    return {
+      ...listDetails,
+      mine: false,
+      wishes: await this.services.wishes.getWishesWithClaimsForList(id)
+    }
   }
 
-  async claimablePeople(listId: string): Promise<Person[]> {
-    return this.services.users.everyoneExcept(await this.ownerId(listId))
+  async getEligibleClaimersForList(listId: string): Promise<UserSummary[]> {
+    return this.services.users.getUsersExcludingListOwner(
+      await this.getListOwnerId(listId)
+    )
   }
 
-  private async find(listId: string) {
-    const row = await this.db.query.list.findFirst({
+  private async getListById(listId: string) {
+    const foundList = await this.db.query.list.findFirst({
       columns: { id: true, year: true, ownerId: true },
       where: { id: listId }
     })
 
-    if (!row) throw createError({ status: 404, message: 'Unknown list' })
+    if (!foundList) throw createError({ status: 404, message: 'Unknown list' })
 
-    return row
+    return foundList
   }
 
-  async years(): Promise<number[]> {
-    const rows = await this.db.selectDistinct({ year: list.year }).from(list)
-    const years = new Set([...alwaysOfferedYears(), ...rows.map(row => row.year)])
+  async getAvailableChristmasYears(): Promise<number[]> {
+    const listYears = await this.db
+      .selectDistinct({ year: list.year })
+      .from(list)
 
-    return [...years].sort((a, b) => a - b)
+    return combineAndSortChristmasYears(listYears.map(row => row.year))
   }
 
-  async people({ viewerId, year }: { viewerId: string, year: number }): Promise<ListSummary[]> {
+  async getListSummariesForYear({
+    viewerId,
+    year
+  }: {
+    viewerId: string
+    year: number
+  }): Promise<ListSummary[]> {
     const listsWithOwners = await this.db.query.list.findMany({
       columns: { id: true, ownerId: true },
       where: { year },
@@ -89,16 +146,6 @@ export class ListService extends Service {
       }
     })
 
-    const listSummaries = listsWithOwners.map(({ id, owner, wishes }): ListSummary => {
-      return {
-        id,
-        ownerName: owner.name,
-        ownerImage: owner.image ?? null,
-        mine: owner.id === viewerId,
-        wishCount: wishes.length
-      }
-    })
-
-    return listSummaries.flat().sort((a, b) => Number(b.mine) - Number(a.mine) || a.ownerName.localeCompare(b.ownerName))
+    return buildSortedListSummaries(listsWithOwners, viewerId)
   }
 }

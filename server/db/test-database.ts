@@ -14,7 +14,8 @@ export function useTestDatabase() {
   let db: Db | undefined
 
   function current(): Db {
-    if (!db) throw new Error('The test database is only available inside a test')
+    if (!db)
+      throw new Error('The test database is only available inside a test')
     return db
   }
 
@@ -37,8 +38,19 @@ export function useTestDatabase() {
     get db(): Db {
       return current()
     },
-    createUser({ id, name, image }: { id: string, name: string, image?: string }) {
-      current().insert(user).values({ id, name, image, email: `${id}@example.test` }).run()
+    createUser({
+      id,
+      name,
+      image
+    }: {
+      id: string
+      name: string
+      image?: string
+    }) {
+      current()
+        .insert(user)
+        .values({ id, name, image, email: `${id}@example.test` })
+        .run()
     }
   }
 }
