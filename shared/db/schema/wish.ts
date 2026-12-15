@@ -1,12 +1,14 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { list } from './list.ts'
-import { claimStatusSchema } from '../../utils/claims.ts'
+import { claimStatuses } from '../../utils/claims.ts'
 
 export const wish = sqliteTable(
   'wish',
   {
-    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
     listId: text('list_id')
       .notNull()
       .references(() => list.id, { onDelete: 'cascade' }),
@@ -15,7 +17,7 @@ export const wish = sqliteTable(
     link: text('link'),
     cost: text('cost'),
     notes: text('notes'),
-    status: text('status', { enum: claimStatusSchema }),
+    status: text('status', { enum: claimStatuses }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull()

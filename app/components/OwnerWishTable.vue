@@ -1,17 +1,27 @@
 <script setup lang="ts">
-import type { Wish, WishFields, WishType } from '#shared/types/wish'
+import type { Wish, WishFieldName, WishFields } from '#shared/types/wish'
 import type { TableColumn } from '@nuxt/ui'
 
 const props = defineProps<{
   wishes: Wish[]
-  edit: ({ wish, changes }: { wish: Wish, changes: Partial<WishFields> }) => Promise<Wish>
+  edit: ({
+    wish,
+    changes
+  }: {
+    wish: Wish
+    changes: Partial<WishFields>
+  }) => Promise<Wish>
   add: (title: string) => Promise<void>
 }>()
 
-const columns: TableColumn<Wish>[] = wishFields.map(field => ({ accessorKey: field.key, header: field.label }))
+const columns: TableColumn<Wish>[] = wishFields.map(field => ({
+  accessorKey: field.key,
+  header: field.label
+}))
 
-const saveField = ({ wish, field }: { wish: Wish, field: WishType }) => {
-  return async (value: string | null) => (await props.edit({ wish, changes: { [field]: value } }))[field]
+const saveField = ({ wish, field }: { wish: Wish; field: WishFieldName }) => {
+  return async (value: string | null) =>
+    (await props.edit({ wish, changes: { [field]: value } }))[field]
 }
 
 const newTitle = ref('')
@@ -67,10 +77,7 @@ const addWish = async (event: Event) => {
           class="p-0 hover:bg-elevated/40 focus-within:bg-default focus-within:ring-2 focus-within:ring-primary focus-within:ring-inset"
         >
           <label class="flex items-center gap-2 px-3 text-dimmed">
-            <UIcon
-              name="i-lucide-plus"
-              class="size-4 shrink-0"
-            />
+            <UIcon name="i-lucide-plus" class="size-4 shrink-0" />
             <input
               v-model="newTitle"
               type="text"
@@ -80,7 +87,7 @@ const addWish = async (event: Event) => {
               class="w-full bg-transparent py-2.5 text-sm text-default outline-none placeholder:text-dimmed"
               @keydown.enter="addWish"
               @blur="addWish"
-            >
+            />
           </label>
         </td>
       </tr>

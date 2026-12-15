@@ -1,112 +1,113 @@
 <script setup lang="ts">
-import type { WishType } from '#shared/types/wish'
-import { claimStatusSchema } from '#shared/utils/claims'
+import type { WishFieldName } from '#shared/types/wish'
+import { claimStatuses } from '#shared/utils/claims'
 import { capitalize } from 'lodash-es'
 
 const props = defineProps<{
-  type: WishType | 'status'
+  type: WishFieldName | 'status'
   value: string | null
   label: string
   save: (value: string | null) => Promise<string | null>
 }>()
-const stored = computed(() => props.value ?? '')
-const draft = ref(stored.value)
+const savedValue = computed(() => props.value ?? '')
+const draftValue = ref(savedValue.value)
 
-let saving = false
-let again = false
+let isSaving = false
+let hasPendingSave = false
 
-watch(stored, (value, previous) => {
-  if (!saving && draft.value === previous) draft.value = value
+watch(savedValue, (value, previous) => {
+  if (!isSaving && draftValue.value === previous) draftValue.value = value
 })
 
-const replaceIfUnchanged = ({ snapshot, next }: { snapshot: string, next: string }) => {
-  if (draft.value === snapshot) {
-    draft.value = next
+const updateDraftIfUnchanged = ({
+  snapshot,
+  next
+}: {
+  snapshot: string
+  next: string
+}) => {
+  if (draftValue.value === snapshot) {
+    draftValue.value = next
   }
 }
 
-const commit = async () => {
-  if (saving) {
-    again = true
+const saveChanges = async () => {
+  if (isSaving) {
+    hasPendingSave = true
     return
   }
 
-  const snapshot = draft.value
-  if (snapshot === stored.value) return
+  const snapshot = draftValue.value
+  if (snapshot === savedValue.value) return
 
-  saving = true
+  isSaving = true
   try {
     const value = props.type === 'status' ? snapshot || null : snapshot
-    replaceIfUnchanged({ snapshot, next: (await props.save(value)) ?? '' })
+    updateDraftIfUnchanged({ snapshot, next: (await props.save(value)) ?? '' })
   } catch {
-    replaceIfUnchanged({ snapshot, next: stored.value })
+    updateDraftIfUnchanged({ snapshot, next: savedValue.value })
   } finally {
-    saving = false
+    isSaving = false
   }
 
-  if (!again) return
-  again = false
+  if (!hasPendingSave) return
+  hasPendingSave = false
 
-  await commit()
+  await saveChanges()
 }
 
-const revert = (event: KeyboardEvent) => {
-  draft.value = props.value ?? ''
+const discardChanges = (event: KeyboardEvent) => {
+  draftValue.value = props.value ?? ''
   ;(event.target as HTMLInputElement).blur()
 }
 
-const clear = async () => {
-  draft.value = ''
-  await commit()
+const clearAndSaveStatus = async () => {
+  draftValue.value = ''
+  await saveChanges()
 }
 
-const statusOptions = claimStatusSchema.map((status): { label: string, value: string } => ({
-  label: capitalize(status),
-  value: status
-}))
+const statusOptions = claimStatuses.map(
+  (status): { label: string; value: string } => ({
+    label: capitalize(status),
+    value: status
+  })
+)
 </script>
 
 <template>
   <USelect
     v-if="type === 'status'"
-    v-model="draft"
+    v-model="draftValue"
     :items="statusOptions"
     :aria-label="label"
     variant="none"
     class="w-full"
-    @change="commit"
+    @change="saveChanges"
   >
     <template #trailing="{ ui }">
       <UButton
-        v-if="draft"
+        v-if="draftValue"
         icon="i-lucide-x"
         color="neutral"
         variant="link"
         size="xs"
         aria-label="Clear"
         @pointerdown.stop
-        @click.stop="clear"
+        @click.stop="clearAndSaveStatus"
       />
-      <UIcon
-        v-else
-        name="i-lucide-chevron-down"
-        :class="ui.trailingIcon()"
-      />
+      <UIcon v-else name="i-lucide-chevron-down" :class="ui.trailingIcon()" />
     </template>
   </USelect>
-  <div
-    v-else
-    class="flex w-full items-center"
-  >
+  <div v-else class="flex w-full items-center">
     <input
-      v-model="draft"
+      v-model="draftValue"
       type="text"
       :aria-label="label"
       class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none placeholder:text-transparent group-hover:placeholder:text-dimmed focus:placeholder:text-dimmed"
-      @blur="commit"
+      @blur="saveChanges"
       @keydown.enter="($event.target as HTMLInputElement).blur()"
-      @keydown.escape="revert"
-    >
+      @keydown.escape="discardChanges"
+    />
     <UButton
       v-if="type === 'link' && value"
       :to="value"

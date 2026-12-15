@@ -19,7 +19,7 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 5. As a Google user, I want my Google name to be my display name, so that I do not type it again.
 6. As a returning person, I want the same email from Google and from a password to be one user, so that I do not end up with two lists.
 7. As an email-and-password user, I want to reset a forgotten password by email, so that I am not locked out.
-7a. As an email-and-password user, I want to confirm my email with a one-time code before I can sign in, so that nobody can sign up with my address and later share my Google sign-in.
+   7a. As an email-and-password user, I want to confirm my email with a one-time code before I can sign in, so that nobody can sign up with my address and later share my Google sign-in.
 8. As a Google user, I want to keep signing in with Google, so that I never have to set a password.
 9. As a signed-in user, I want a Christmas year switcher, so that I can look at 2025, 2026, 2027, or any other year that already has a list.
 10. As a signed-in user, I want the switcher to always offer 2026 and 2027, so that I can start a list for the current or next Christmas before anyone else has.

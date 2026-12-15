@@ -11,7 +11,11 @@ const isSignUp = ref(false)
 
 const redirect = computed(() => {
   const target = route.query.redirect
-  return typeof target === 'string' && target.startsWith('/') && !target.startsWith('//') ? target : '/'
+  return typeof target === 'string' &&
+    target.startsWith('/') &&
+    !target.startsWith('//')
+    ? target
+    : '/'
 })
 
 function showError(message?: string) {
@@ -23,7 +27,10 @@ function showError(message?: string) {
 }
 
 async function signInWithGoogle() {
-  const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: redirect.value })
+  const { error } = await authClient.signIn.social({
+    provider: 'google',
+    callbackURL: redirect.value
+  })
 
   if (error) showError(error.message)
 }
@@ -58,15 +65,19 @@ const displayNameField: AuthFormField = {
   required: true
 }
 
-const fields = computed(() => isSignUp.value
-  ? [displayNameField, emailField, newPasswordField]
-  : [emailField, passwordField])
+const fields = computed(() =>
+  isSignUp.value
+    ? [displayNameField, emailField, newPasswordField]
+    : [emailField, passwordField]
+)
 
-const providers = [{
-  label: 'Google',
-  icon: 'i-simple-icons-google',
-  onClick: signInWithGoogle
-}]
+const providers = [
+  {
+    label: 'Google',
+    icon: 'i-simple-icons-google',
+    onClick: signInWithGoogle
+  }
+]
 
 const signInSchema = z.object({
   email: z.email('Invalid email'),
@@ -74,18 +85,28 @@ const signInSchema = z.object({
 })
 
 const signUpSchema = signInSchema.extend({
-  name: z.string('Display name is required').trim().min(1, 'Display name is required'),
+  name: z
+    .string('Display name is required')
+    .trim()
+    .min(1, 'Display name is required'),
   password: newPasswordSchema
 })
 
-const schema = computed(() => isSignUp.value ? signUpSchema : signInSchema)
+const schema = computed(() => (isSignUp.value ? signUpSchema : signInSchema))
 
 type Schema = z.output<typeof signInSchema> & { name?: string }
 
 async function onSubmit({ data }: FormSubmitEvent<Schema>) {
   const { error } = isSignUp.value
-    ? await authClient.signUp.email({ name: data.name ?? '', email: data.email, password: data.password })
-    : await authClient.signIn.email({ email: data.email, password: data.password })
+    ? await authClient.signUp.email({
+        name: data.name ?? '',
+        email: data.email,
+        password: data.password
+      })
+    : await authClient.signIn.email({
+        email: data.email,
+        password: data.password
+      })
 
   if (error) return showError(error.message)
 
@@ -102,7 +123,11 @@ async function onSubmit({ data }: FormSubmitEvent<Schema>) {
           :key="isSignUp ? 'sign-up' : 'sign-in'"
           :schema="schema"
           :title="isSignUp ? 'Create account' : 'Sign in'"
-          :description="isSignUp ? 'Pick the name your list is headed by.' : 'Sign in to see everyone\'s lists.'"
+          :description="
+            isSignUp
+              ? 'Pick the name your list is headed by.'
+              : 'Sign in to see everyone\'s lists.'
+          "
           icon="i-lucide-gift"
           :fields="fields"
           :providers="providers"

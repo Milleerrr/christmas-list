@@ -1,5 +1,6 @@
 // @ts-check
 import withNuxt from './.nuxt/eslint.config.mjs'
+import eslintConfigPrettier from 'eslint-config-prettier'
 import tseslint from 'typescript-eslint'
 
 /** @param {import("typescript-eslint").ConfigArray} configs */
@@ -72,5 +73,6 @@ export default withNuxt(
       // expect(mock.method) inspects the mock. It does not call it unbound.
       '@typescript-eslint/unbound-method': 'off'
     }
-  }
+  },
+  eslintConfigPrettier
 )

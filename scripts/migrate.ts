@@ -1,6 +1,6 @@
 // Runs pending Drizzle migrations against the SQLite file at DATABASE_URL
 // with WAL mode enabled on it. Fails if the environment is invalid.
-import { migrateDatabase, openDatabase } from '../server/db/client.ts'
+import { migrateDatabase, openDatabase } from '../server/utils/db.ts'
 import { env } from '../server/env.ts'
 
 const path = env().DATABASE_URL

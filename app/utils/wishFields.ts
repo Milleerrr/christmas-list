@@ -1,6 +1,6 @@
-import type { WishType } from '#shared/types/wish'
+import type { WishFieldName } from '#shared/types/wish'
 
-export const wishFields: { key: WishType, label: string }[] = [
+export const wishFields: { key: WishFieldName; label: string }[] = [
   { key: 'item', label: 'Wish' },
   { key: 'link', label: 'Link' },
   { key: 'cost', label: 'Cost' },

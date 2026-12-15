@@ -1,3 +1,3 @@
-export default defineEventHandler((event) => {
-  return useServices().users.viewer(getUserId(event))
+export default defineEventHandler(event => {
+  return useServices().users.getViewerById(getUserId(event))
 })

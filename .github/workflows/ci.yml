@@ -54,6 +54,9 @@ jobs:
             exit 1
           fi
 
+      - name: Format check
+        run: pnpm run format:check
+
       - name: Lint
         run: pnpm run lint
 

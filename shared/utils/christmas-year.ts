@@ -4,7 +4,7 @@ export function currentChristmasYear(now = new Date()): number {
   return now.getFullYear()
 }
 
-export function alwaysOfferedYears(now = new Date()): number[] {
+export function getCurrentAndNextChristmasYears(now = new Date()): number[] {
   const current = currentChristmasYear(now)
   return [current, current + 1]
 }

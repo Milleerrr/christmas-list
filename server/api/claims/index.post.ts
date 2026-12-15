@@ -6,9 +6,16 @@ const bodySchema = z.object({
   role: claimRoleSchema
 })
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   const userId = getUserId(event)
-  const { wishIds, role } = await readValidatedBody(event, data => bodySchema.parse(data))
+  const { wishIds, role } = await readValidatedBody(event, data =>
+    bodySchema.parse(data)
+  )
 
-  await useServices().claims.add({ actorId: userId, wishIds, userId, role })
+  await useServices().claims.add({
+    actingUserId: userId,
+    wishIds,
+    claimerId: userId,
+    role
+  })
 })

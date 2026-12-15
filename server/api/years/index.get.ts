@@ -1,3 +1,3 @@
 export default defineEventHandler(() => {
-  return useServices().lists.years()
+  return useServices().lists.getAvailableChristmasYears()
 })

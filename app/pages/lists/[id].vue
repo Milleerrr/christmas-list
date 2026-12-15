@@ -1,72 +1,153 @@
 <script setup lang="ts">
 import type { ClaimRole, ClaimStatus } from '#shared/types/claim'
-import type { ClaimedWish, Wish, WishFields } from '#shared/types/wish'
+import type { Wish, WishFields, WishWithClaims } from '#shared/types/wish'
 
 const route = useRoute()
 const toast = useToast()
 
 const id = computed(() => String(route.params.id))
-const { data: list, status, refresh } = await useFetch(() => `/api/lists/${id.value}`)
+const {
+  data: list,
+  status,
+  refresh
+} = await useFetch(() => `/api/lists/${id.value}`)
 const { data: viewer } = await useFetch('/api/viewer')
-const { data: people } = await useFetch(() => `/api/lists/${id.value}/people`)
+const { data: eligibleClaimers } = await useFetch(
+  () => `/api/lists/${id.value}/people`
+)
 
-const errorMessage = (error: unknown) => {
-  return (error as { data?: { message?: string } }).data?.message ?? 'Please try again'
+const getApiErrorMessage = (error: unknown) => {
+  return (
+    (error as { data?: { message?: string } }).data?.message ??
+    'Please try again'
+  )
 }
 
-const editWish = async ({ wish, changes }: { wish: Wish, changes: Partial<WishFields> }): Promise<Wish> => {
+const editWish = async ({
+  wish,
+  changes
+}: {
+  wish: Wish
+  changes: Partial<WishFields>
+}): Promise<Wish> => {
   try {
-    const saved = await $fetch(`/api/wishes/${wish.id}`, { method: 'PATCH', body: changes })
+    const saved = await $fetch(`/api/wishes/${wish.id}`, {
+      method: 'PATCH',
+      body: changes
+    })
     await refresh()
     return saved
   } catch (error) {
-    toast.add({ title: 'Could not save that change', description: errorMessage(error), color: 'error' })
+    toast.add({
+      title: 'Could not save that change',
+      description: getApiErrorMessage(error),
+      color: 'error'
+    })
     throw error
   }
 }
 
 const addWish = async (item: string) => {
   try {
-    await $fetch(`/api/lists/${id.value}/wishes`, { method: 'POST', body: { item } })
+    await $fetch(`/api/lists/${id.value}/wishes`, {
+      method: 'POST',
+      body: { item }
+    })
     await refresh()
   } catch (error) {
-    toast.add({ title: 'Could not add that wish', description: errorMessage(error), color: 'error' })
+    toast.add({
+      title: 'Could not add that wish',
+      description: getApiErrorMessage(error),
+      color: 'error'
+    })
     throw error
   }
 }
 
-const changeClaims = async ({ failure, request }: { failure: string, request: () => Promise<unknown> }): Promise<void> => {
+const submitClaimUpdateAndRefreshList = async ({
+  errorTitle,
+  request
+}: {
+  errorTitle: string
+  request: () => Promise<unknown>
+}): Promise<void> => {
   try {
     await request()
     await refresh()
   } catch (error) {
-    toast.add({ title: failure, description: errorMessage(error), color: 'error' })
+    toast.add({
+      title: errorTitle,
+      description: getApiErrorMessage(error),
+      color: 'error'
+    })
     throw error
   }
 }
 
-const addClaimer = ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => changeClaims({
-  failure: 'Could not add that claimer',
-  request: () => $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, { method: 'POST' })
-})
+const addClaimer = ({
+  wish,
+  role,
+  userId
+}: {
+  wish: WishWithClaims
+  role: ClaimRole
+  userId: string
+}) =>
+  submitClaimUpdateAndRefreshList({
+    errorTitle: 'Could not add that claimer',
+    request: () =>
+      $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
+        method: 'POST'
+      })
+  })
 
-const removeClaimer = ({ wish, role, userId }: { wish: ClaimedWish, role: ClaimRole, userId: string }) => changeClaims({
-  failure: 'Could not remove that claimer',
-  request: () => $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, { method: 'DELETE' })
-})
+const removeClaimer = ({
+  wish,
+  role,
+  userId
+}: {
+  wish: WishWithClaims
+  role: ClaimRole
+  userId: string
+}) =>
+  submitClaimUpdateAndRefreshList({
+    errorTitle: 'Could not remove that claimer',
+    request: () =>
+      $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
+        method: 'DELETE'
+      })
+  })
 
-const setStatus = async ({ wish, status }: { wish: ClaimedWish, status: ClaimStatus | null }) => {
-  await changeClaims({
-    failure: 'Could not change the status',
-    request: () => $fetch(`/api/wishes/${wish.id}/status`, { method: 'PATCH', body: { status } })
+const setStatus = async ({
+  wish,
+  status
+}: {
+  wish: WishWithClaims
+  status: ClaimStatus | null
+}) => {
+  await submitClaimUpdateAndRefreshList({
+    errorTitle: 'Could not change the status',
+    request: () =>
+      $fetch(`/api/wishes/${wish.id}/status`, {
+        method: 'PATCH',
+        body: { status }
+      })
   })
   return status
 }
 
-const claimForMe = ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) => changeClaims({
-  failure: 'Could not claim those wishes',
-  request: () => $fetch('/api/claims', { method: 'POST', body: { wishIds, role } })
-})
+const claimForMe = ({
+  wishIds,
+  role
+}: {
+  wishIds: string[]
+  role: ClaimRole
+}) =>
+  submitClaimUpdateAndRefreshList({
+    errorTitle: 'Could not claim those wishes',
+    request: () =>
+      $fetch('/api/claims', { method: 'POST', body: { wishIds, role } })
+  })
 </script>
 
 <template>
@@ -90,12 +171,7 @@ const claimForMe = ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) =
         variant="subtle"
       />
 
-      <p
-        v-else-if="!list"
-        class="text-muted"
-      >
-        Loading…
-      </p>
+      <p v-else-if="!list" class="text-muted">Loading…</p>
 
       <template v-else>
         <h1 class="text-2xl font-semibold text-highlighted">
@@ -111,7 +187,7 @@ const claimForMe = ({ wishIds, role }: { wishIds: string[], role: ClaimRole }) =
         <ClaimsTable
           v-else
           :wishes="list.wishes"
-          :people="people ?? []"
+          :people="eligibleClaimers ?? []"
           :viewer-id="viewer?.id"
           :add-claimer="addClaimer"
           :remove-claimer="removeClaimer"
