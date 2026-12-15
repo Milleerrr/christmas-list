@@ -16,12 +16,25 @@ watch(savedClaimerIds, value => {
   selectedClaimerIds.value = value
 })
 
-const claimerOptions = computed(() =>
-  props.people.map(person => ({
-    label: person.name,
-    value: person.id,
-    avatar: { src: person.image ?? undefined, alt: person.name }
-  }))
+const claimerGroups = computed(() => [
+  {
+    id: 'people',
+    items: props.people.map(person => ({
+      id: person.id,
+      label: person.name,
+      avatar: { src: person.image ?? undefined, alt: person.name },
+      onSelect: () =>
+        selectedClaimerIds.value.includes(person.id)
+          ? removeClaimer(person.id)
+          : addClaimer(person.id)
+    }))
+  }
+])
+
+const selectedClaimerItems = computed(() =>
+  claimerGroups.value[0]!.items.filter(item =>
+    selectedClaimerIds.value.includes(item.id)
+  )
 )
 
 const selectedClaimers = computed(() =>
@@ -33,74 +46,77 @@ const selectedClaimers = computed(() =>
   )
 )
 
-const updateSelectedClaimers = async (next: string[]) => {
-  const previous = selectedClaimerIds.value
-  selectedClaimerIds.value = next
+const addClaimer = async (userId: string) => {
+  selectedClaimerIds.value = [...selectedClaimerIds.value, userId]
 
   try {
-    await Promise.all([
-      ...next.filter(id => !previous.includes(id)).map(id => props.add(id)),
-      ...previous.filter(id => !next.includes(id)).map(id => props.remove(id))
-    ])
+    await props.add(userId)
   } catch {
     selectedClaimerIds.value = savedClaimerIds.value
   }
 }
 
-const removeSelectedClaimer = (userId: string) =>
-  updateSelectedClaimers(selectedClaimerIds.value.filter(id => id !== userId))
+const removeClaimer = async (userId: string) => {
+  selectedClaimerIds.value = selectedClaimerIds.value.filter(
+    id => id !== userId
+  )
+
+  try {
+    await props.remove(userId)
+  } catch {
+    selectedClaimerIds.value = savedClaimerIds.value
+  }
+}
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-1 px-2.5 py-1.5">
-    <UBadge
-      v-for="person in selectedClaimers"
-      :key="person.id"
-      color="neutral"
-      variant="subtle"
-      :label="person.name"
-    >
-      <template #leading>
-        <UAvatar
-          :src="person.image ?? undefined"
-          :alt="person.name"
-          size="3xs"
-        />
-      </template>
-      <template #trailing>
-        <UButton
-          icon="i-lucide-x"
-          color="neutral"
-          variant="link"
-          size="xs"
-          class="-me-1 p-0"
-          :aria-label="`Remove ${person.name} from ${label}`"
-          @click="removeSelectedClaimer(person.id)"
-        />
-      </template>
-    </UBadge>
-
-    <USelectMenu
-      :model-value="selectedClaimerIds"
-      :items="claimerOptions"
-      value-key="value"
-      multiple
+  <UPopover :content="{ align: 'start' }">
+    <div
+      role="button"
+      tabindex="0"
       :aria-label="label"
-      :search-input="{ placeholder: 'Search people', variant: 'none' }"
-      variant="none"
-      trailing-icon=""
-      size="xs"
-      :content="{ align: 'start' }"
-      :ui="{
-        base: 'px-1 py-0.5 text-dimmed hover:text-default',
-        content: 'w-56'
-      }"
-      @update:model-value="updateSelectedClaimers"
+      class="-mx-2 flex min-h-8 w-[calc(100%+1rem)] min-w-0 cursor-pointer flex-wrap items-center gap-1 rounded-md px-2 py-1 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
     >
-      <span v-if="selectedClaimers.length" class="flex items-center">
-        <UIcon name="i-lucide-plus" size="xs" />
-      </span>
-      <span v-else>Add</span>
-    </USelectMenu>
-  </div>
+      <UBadge
+        v-for="person in selectedClaimers"
+        :key="person.id"
+        color="neutral"
+        variant="subtle"
+        :label="person.name"
+        class="max-w-full"
+      >
+        <template #leading>
+          <UAvatar
+            :src="person.image ?? undefined"
+            :alt="person.name"
+            size="3xs"
+          />
+        </template>
+        <template #trailing>
+          <UButton
+            icon="i-lucide-x"
+            color="neutral"
+            variant="link"
+            size="xs"
+            class="-me-1 p-0"
+            :aria-label="`Remove ${person.name} from ${label}`"
+            @pointerdown.stop
+            @keydown.stop
+            @click.stop="removeClaimer(person.id)"
+          />
+        </template>
+      </UBadge>
+    </div>
+
+    <template #content>
+      <UCommandPalette
+        :model-value="selectedClaimerItems"
+        :groups="claimerGroups"
+        multiple
+        by="id"
+        placeholder="Search people"
+        class="h-auto max-h-80 w-64"
+      />
+    </template>
+  </UPopover>
 </template>

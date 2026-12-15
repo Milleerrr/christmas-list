@@ -3,7 +3,6 @@ import type { ClaimRole, ClaimStatus } from '#shared/types/claim'
 import type { UserSummary } from '#shared/types/user'
 import type { WishWithClaims } from '#shared/types/wish'
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
-import { uniqBy } from 'lodash-es'
 
 const props = defineProps<{
   wishes: WishWithClaims[]
@@ -55,50 +54,10 @@ const columns: TableColumn<WishWithClaims>[] = [
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
 
-const getBuyersAndGifters = (wish: WishWithClaims) => [
-  ...wish.buyer,
-  ...wish.gifter
-]
-
-const selectedClaimerFilter = ref('all')
-
-const claimerFilterOptions = computed(() => [
-  { label: 'All wishes', value: 'all' },
-  ...(props.viewerId ? [{ label: 'Me', value: 'me' }] : []),
-  { label: 'Unclaimed', value: 'unclaimed' },
-  ...uniqBy(props.wishes.flatMap(getBuyersAndGifters), 'id')
-    .filter(person => person.id !== props.viewerId)
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(person => ({
-      label: person.name,
-      value: person.id,
-      avatar: { src: person.image ?? undefined, alt: person.name }
-    }))
-])
-
-watch(claimerFilterOptions, items => {
-  if (!items.some(item => item.value === selectedClaimerFilter.value))
-    selectedClaimerFilter.value = 'all'
-})
-
-const visibleWishes = computed(() =>
-  props.wishes.filter(wish => {
-    if (selectedClaimerFilter.value === 'all') return true
-    if (selectedClaimerFilter.value === 'unclaimed')
-      return getBuyersAndGifters(wish).length === 0
-
-    const userId =
-      selectedClaimerFilter.value === 'me'
-        ? props.viewerId
-        : selectedClaimerFilter.value
-    return getBuyersAndGifters(wish).some(person => person.id === userId)
-  })
-)
-
 const rowSelection = ref<Record<string, boolean>>({})
 
 const selectedWishIds = computed(() =>
-  visibleWishes.value.map(wish => wish.id).filter(id => rowSelection.value[id])
+  props.wishes.map(wish => wish.id).filter(id => rowSelection.value[id])
 )
 
 const claiming = ref(false)
@@ -129,16 +88,6 @@ const setSaveStatus = (wish: WishWithClaims) => {
 <template>
   <div class="flex min-w-0 flex-col gap-3">
     <div class="flex flex-wrap items-center gap-3">
-      <USelectMenu
-        v-model="selectedClaimerFilter"
-        :items="claimerFilterOptions"
-        value-key="value"
-        :search-input="false"
-        aria-label="Filter by claimer"
-        icon="i-lucide-filter"
-        class="w-48"
-      />
-
       <div
         v-if="selectedWishIds.length"
         class="flex items-center gap-2 text-sm"
@@ -164,7 +113,7 @@ const setSaveStatus = (wish: WishWithClaims) => {
 
     <UTable
       v-model:row-selection="rowSelection"
-      :data="visibleWishes"
+      :data="wishes"
       :columns="columns"
       :get-row-id="(row: WishWithClaims) => row.id"
       empty="No wishes yet."
