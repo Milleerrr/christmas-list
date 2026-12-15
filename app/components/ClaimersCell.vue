@@ -9,12 +9,17 @@ const props = defineProps<{
   remove: (userId: string) => Promise<unknown>
 }>()
 
-const savedClaimerIds = computed(() => props.value.map(person => person.id))
-const selectedClaimerIds = ref(savedClaimerIds.value)
+const selectedClaimers = ref(props.value)
 
-watch(savedClaimerIds, value => {
-  selectedClaimerIds.value = value
-})
+watch(
+  () => props.value,
+  value => {
+    selectedClaimers.value = value
+  }
+)
+
+const isSelected = (userId: string) =>
+  selectedClaimers.value.some(person => person.id === userId)
 
 const claimerGroups = computed(() => [
   {
@@ -24,47 +29,34 @@ const claimerGroups = computed(() => [
       label: person.name,
       avatar: { src: person.image ?? undefined, alt: person.name },
       onSelect: () =>
-        selectedClaimerIds.value.includes(person.id)
-          ? removeClaimer(person.id)
-          : addClaimer(person.id)
+        isSelected(person.id) ? removeClaimer(person.id) : addClaimer(person)
     }))
   }
 ])
 
 const selectedClaimerItems = computed(() =>
-  claimerGroups.value[0]!.items.filter(item =>
-    selectedClaimerIds.value.includes(item.id)
-  )
+  claimerGroups.value[0]!.items.filter(item => isSelected(item.id))
 )
 
-const selectedClaimers = computed(() =>
-  selectedClaimerIds.value.flatMap(
-    id =>
-      props.people.find(person => person.id === id) ??
-      props.value.find(person => person.id === id) ??
-      []
-  )
-)
-
-const addClaimer = async (userId: string) => {
-  selectedClaimerIds.value = [...selectedClaimerIds.value, userId]
+const addClaimer = async (person: UserSummary) => {
+  selectedClaimers.value = [...selectedClaimers.value, person]
 
   try {
-    await props.add(userId)
+    await props.add(person.id)
   } catch {
-    selectedClaimerIds.value = savedClaimerIds.value
+    selectedClaimers.value = props.value
   }
 }
 
 const removeClaimer = async (userId: string) => {
-  selectedClaimerIds.value = selectedClaimerIds.value.filter(
-    id => id !== userId
+  selectedClaimers.value = selectedClaimers.value.filter(
+    person => person.id !== userId
   )
 
   try {
     await props.remove(userId)
   } catch {
-    selectedClaimerIds.value = savedClaimerIds.value
+    selectedClaimers.value = props.value
   }
 }
 </script>
