@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { authClient, clearAuthSession } from '~/lib/auth-client'
 import {
   christmasYearSchema,
   currentChristmasYear
@@ -7,8 +6,6 @@ import {
 
 const route = useRoute()
 const toast = useToast()
-
-const { data: viewer } = await useFetch('/api/viewer')
 
 const currentYear = useState('current-christmas-year', () =>
   currentChristmasYear()
@@ -88,39 +85,19 @@ async function createList() {
     creating.value = false
   }
 }
-
-async function signOut() {
-  await authClient.signOut()
-  clearAuthSession()
-  await navigateTo('/login')
-}
 </script>
 
 <template>
   <UMain>
-    <UContainer class="flex items-center justify-between gap-4 py-10">
-      <div class="flex items-center gap-4">
-        <h1 class="text-2xl font-semibold text-highlighted">Christmas lists</h1>
+    <UContainer class="py-10">
+      <PageHeader title="Christmas lists">
         <USelect
           v-model="year"
           :items="yearItems"
           aria-label="Christmas year"
           class="w-28"
         />
-      </div>
-      <div class="flex items-center gap-3">
-        <template v-if="viewer">
-          <span class="text-muted">{{ viewer.name }}</span>
-          <UAvatar :src="viewer.image ?? undefined" :alt="viewer.name" />
-        </template>
-        <UButton
-          label="Sign out"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-log-out"
-          @click="signOut"
-        />
-      </div>
+      </PageHeader>
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
