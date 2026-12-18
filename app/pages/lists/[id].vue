@@ -153,14 +153,17 @@ const claimForMe = ({
 <template>
   <UMain>
     <UContainer class="flex flex-col gap-6 py-10">
-      <UButton
-        :to="{ path: '/', query: list ? { year: list.year } : undefined }"
-        label="All lists"
-        icon="i-lucide-arrow-left"
-        color="neutral"
-        variant="link"
-        class="self-start px-0"
-      />
+      <div class="flex items-center">
+        <UButton
+          :to="{ path: '/', query: list ? { year: list.year } : undefined }"
+          label="All lists"
+          icon="i-lucide-arrow-left"
+          color="neutral"
+          variant="link"
+          class="px-0"
+        />
+        <AppearanceActions class="ms-auto" />
+      </div>
 
       <UAlert
         v-if="status === 'error'"

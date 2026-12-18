@@ -4,6 +4,8 @@ import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 import { authClient, clearAuthSession } from '~/lib/auth-client'
 import { newPasswordSchema, PASSWORD_MIN_LENGTH } from '#shared/utils/password'
 
+definePageMeta({ layout: 'auth' })
+
 const route = useRoute()
 const toast = useToast()
 
