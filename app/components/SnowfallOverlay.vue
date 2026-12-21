@@ -38,6 +38,7 @@ const designs: FlakeDesign[] = []
 let sprites: HTMLCanvasElement[] = []
 let context: CanvasRenderingContext2D | null = null
 let animationFrameId = 0
+let isAnimationRunning = false
 let lastFrameTime: number | null = null
 let screenWidth = 0
 let screenHeight = 0
@@ -249,6 +250,25 @@ const animateFrame = (now: number) => {
   animationFrameId = requestAnimationFrame(animateFrame)
 }
 
+const startAnimation = () => {
+  if (isAnimationRunning) return
+  isAnimationRunning = true
+  lastFrameTime = null
+  animationFrameId = requestAnimationFrame(animateFrame)
+}
+
+const stopAnimation = () => {
+  if (!isAnimationRunning) return
+  isAnimationRunning = false
+  cancelAnimationFrame(animationFrameId)
+}
+
+const handleVisibilityChange = () => {
+  if (!context) return
+  if (document.hidden) stopAnimation()
+  else startAnimation()
+}
+
 const startSnowfall = () => {
   if (prefersReducedMotion()) return
   if (!canvas.value) return
@@ -260,12 +280,14 @@ const startSnowfall = () => {
   for (let i = 0; i < FLAKE_COUNT; i++) flakes.push(createRandomFlake())
 
   window.addEventListener('resize', fitCanvasToScreen)
-  animationFrameId = requestAnimationFrame(animateFrame)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+  if (!document.hidden) startAnimation()
 }
 
 const stopSnowfall = () => {
-  cancelAnimationFrame(animationFrameId)
+  stopAnimation()
   window.removeEventListener('resize', fitCanvasToScreen)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 }
 
 watch(
