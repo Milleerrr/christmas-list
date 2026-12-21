@@ -43,7 +43,7 @@ let lastFrameTime: number | null = null
 let screenWidth = 0
 let screenHeight = 0
 
-const randomBetween = (min: number, max: number) => {
+const randomBetween = ({ min, max }: { min: number; max: number }) => {
   return min + Math.random() * (max - min)
 }
 
@@ -58,25 +58,29 @@ const flakeColour = () => {
 }
 
 const createRandomDesign = (): FlakeDesign => {
-  const branchCount = Math.floor(randomBetween(1, 4))
+  const branchCount = Math.floor(randomBetween({ min: 1, max: 4 }))
   const branches: Branch[] = []
 
   for (let i = 0; i < branchCount; i++) {
-    const position = randomBetween(0.3, 0.85)
+    const position = randomBetween({ min: 0.3, max: 0.85 })
     branches.push({
       position,
-      length: randomBetween(0.15, 0.4) * (1 - position + 0.3)
+      length: randomBetween({ min: 0.15, max: 0.4 }) * (1 - position + 0.3)
     })
   }
 
   return { branches, hasCentreHexagon: Math.random() < 0.5 }
 }
 
-const drawArm = (
-  sprite: CanvasRenderingContext2D,
-  armLength: number,
+const drawArm = ({
+  sprite,
+  armLength,
+  design
+}: {
+  sprite: CanvasRenderingContext2D
+  armLength: number
   design: FlakeDesign
-) => {
+}) => {
   sprite.moveTo(0, 0)
   sprite.lineTo(0, -armLength)
 
@@ -94,7 +98,13 @@ const drawArm = (
   }
 }
 
-const drawCentreHexagon = (sprite: CanvasRenderingContext2D, size: number) => {
+const drawCentreHexagon = ({
+  sprite,
+  size
+}: {
+  sprite: CanvasRenderingContext2D
+  size: number
+}) => {
   for (let corner = 0; corner <= ARM_COUNT; corner++) {
     const angle = (corner * Math.PI * 2) / ARM_COUNT
     const x = Math.sin(angle) * size
@@ -125,11 +135,13 @@ const createSprite = (design: FlakeDesign) => {
   spriteContext.beginPath()
 
   for (let arm = 0; arm < ARM_COUNT; arm++) {
-    drawArm(spriteContext, armLength, design)
+    drawArm({ sprite: spriteContext, armLength, design })
     spriteContext.rotate((Math.PI * 2) / ARM_COUNT)
   }
 
-  if (design.hasCentreHexagon) drawCentreHexagon(spriteContext, armLength * 0.2)
+  if (design.hasCentreHexagon) {
+    drawCentreHexagon({ sprite: spriteContext, size: armLength * 0.2 })
+  }
   spriteContext.stroke()
 
   return sprite
@@ -146,17 +158,17 @@ const createRandomFlake = (): Flake => {
   const closeness = Math.random()
 
   return {
-    x: randomBetween(0, screenWidth),
-    y: randomBetween(0, screenHeight),
+    x: randomBetween({ min: 0, max: screenWidth }),
+    y: randomBetween({ min: 0, max: screenHeight }),
     radius: 1 + closeness * 7,
     opacity: 0.4 + closeness * 0.5,
-    fallSpeed: 30 + closeness * 80 + randomBetween(-10, 10),
-    driftSpeed: randomBetween(-15, 15),
-    swayAngle: randomBetween(0, Math.PI * 2),
-    swayRate: randomBetween(0.5, 1.5),
-    swayStrength: randomBetween(10, 30),
-    rotation: randomBetween(0, Math.PI * 2),
-    spinSpeed: randomBetween(-1, 1),
+    fallSpeed: 30 + closeness * 80 + randomBetween({ min: -10, max: 10 }),
+    driftSpeed: randomBetween({ min: -15, max: 15 }),
+    swayAngle: randomBetween({ min: 0, max: Math.PI * 2 }),
+    swayRate: randomBetween({ min: 0.5, max: 1.5 }),
+    swayStrength: randomBetween({ min: 10, max: 30 }),
+    rotation: randomBetween({ min: 0, max: Math.PI * 2 }),
+    spinSpeed: randomBetween({ min: -1, max: 1 }),
     spriteIndex: Math.floor(Math.random() * SPRITE_COUNT)
   }
 }
@@ -174,7 +186,7 @@ const fitCanvasToScreen = () => {
   context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
 }
 
-const moveFlake = (flake: Flake, seconds: number) => {
+const moveFlake = ({ flake, seconds }: { flake: Flake; seconds: number }) => {
   flake.swayAngle += flake.swayRate * seconds
   const swaySpeed = Math.sin(flake.swayAngle) * flake.swayStrength
 
@@ -187,7 +199,7 @@ const keepFlakeOnScreen = (flake: Flake) => {
   const hasFallenOffBottom = flake.y - flake.radius > screenHeight
   if (hasFallenOffBottom) {
     flake.y = -flake.radius
-    flake.x = randomBetween(0, screenWidth)
+    flake.x = randomBetween({ min: 0, max: screenWidth })
   }
 
   const hasDriftedOffLeft = flake.x < -flake.radius
@@ -201,13 +213,25 @@ const keepFlakeOnScreen = (flake: Flake) => {
   }
 }
 
-const drawDot = (context: CanvasRenderingContext2D, flake: Flake) => {
+const drawDot = ({
+  context,
+  flake
+}: {
+  context: CanvasRenderingContext2D
+  flake: Flake
+}) => {
   context.beginPath()
   context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2)
   context.fill()
 }
 
-const drawCrystal = (context: CanvasRenderingContext2D, flake: Flake) => {
+const drawCrystal = ({
+  context,
+  flake
+}: {
+  context: CanvasRenderingContext2D
+  flake: Flake
+}) => {
   const sprite = sprites[flake.spriteIndex]
   if (!sprite) return
   const size = flake.radius * 2
@@ -225,8 +249,8 @@ const drawFlakes = (context: CanvasRenderingContext2D) => {
 
   for (const flake of flakes) {
     context.globalAlpha = flake.opacity
-    if (flake.radius < MIN_CRYSTAL_RADIUS) drawDot(context, flake)
-    else drawCrystal(context, flake)
+    if (flake.radius < MIN_CRYSTAL_RADIUS) drawDot({ context, flake })
+    else drawCrystal({ context, flake })
   }
   context.globalAlpha = 1
 }
@@ -242,7 +266,7 @@ const animateFrame = (now: number) => {
   const seconds = secondsSinceLastFrame(now)
 
   for (const flake of flakes) {
-    moveFlake(flake, seconds)
+    moveFlake({ flake, seconds })
     keepFlakeOnScreen(flake)
   }
   drawFlakes(context)

@@ -5,7 +5,7 @@ import {
 } from '#shared/utils/christmas-year'
 
 const route = useRoute()
-const toast = useToast()
+const showApiErrorToast = useApiErrorToast()
 const { $api } = useNuxtApp()
 
 const currentYear = useState('current-christmas-year', () =>
@@ -26,6 +26,7 @@ const { data: years, refresh: refreshYears } = await useApi('/api/years')
 const {
   data: listSummaries,
   status: listsStatus,
+  error: listsError,
   refresh: refreshLists
 } = await useApi('/api/lists', { query: { year } })
 const areListsLoaded = computed(() => listsStatus.value === 'success')
@@ -75,13 +76,7 @@ async function createList() {
     await $api('/api/lists', { method: 'POST', body: { year: year.value } })
     await Promise.all([refreshLists(), refreshYears()])
   } catch (error) {
-    toast.add({
-      title: 'Could not create your list',
-      description:
-        (error as { data?: { message?: string } }).data?.message ??
-        'Please try again',
-      color: 'error'
-    })
+    showApiErrorToast({ title: 'Could not create your list', error })
   } finally {
     creating.value = false
   }
@@ -120,13 +115,10 @@ async function createList() {
         ]"
       />
 
-      <UAlert
+      <ApiErrorAlert
         v-if="listsStatus === 'error'"
         title="Could not load the lists"
-        description="Please reload the page."
-        icon="i-lucide-circle-alert"
-        color="error"
-        variant="subtle"
+        :error="listsError"
       />
 
       <p v-else-if="!areListsLoaded" class="text-muted">Loading…</p>

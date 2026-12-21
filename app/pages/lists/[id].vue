@@ -4,26 +4,20 @@ import type { ClaimRole, ClaimStatus } from '#shared/types/claim'
 import type { Wish, WishFields, WishWithClaims } from '#shared/types/wish'
 
 const route = useRoute()
-const toast = useToast()
+const showApiErrorToast = useApiErrorToast()
 const { $api } = useNuxtApp()
 
 const id = computed(() => String(route.params.id))
 const {
   data: list,
   status,
+  error,
   refresh
 } = await useApi(() => `/api/lists/${id.value}`)
 const { data: session } = await useAuthSession()
 const { data: eligibleClaimers } = await useApi(
   () => `/api/lists/${id.value}/people`
 )
-
-const getApiErrorMessage = (error: unknown) => {
-  return (
-    (error as { data?: { message?: string } }).data?.message ??
-    'Please try again'
-  )
-}
 
 const editWish = async ({
   wish,
@@ -40,11 +34,7 @@ const editWish = async ({
     await refresh()
     return saved
   } catch (error) {
-    toast.add({
-      title: 'Could not save that change',
-      description: getApiErrorMessage(error),
-      color: 'error'
-    })
+    showApiErrorToast({ title: 'Could not save that change', error })
     throw error
   }
 }
@@ -57,11 +47,7 @@ const addWish = async (item: string) => {
     })
     await refresh()
   } catch (error) {
-    toast.add({
-      title: 'Could not add that wish',
-      description: getApiErrorMessage(error),
-      color: 'error'
-    })
+    showApiErrorToast({ title: 'Could not add that wish', error })
     throw error
   }
 }
@@ -77,11 +63,7 @@ const submitClaimUpdateAndRefreshList = async ({
     await request()
     await refresh()
   } catch (error) {
-    toast.add({
-      title: errorTitle,
-      description: getApiErrorMessage(error),
-      color: 'error'
-    })
+    showApiErrorToast({ title: errorTitle, error })
     throw error
   }
 }
@@ -167,13 +149,10 @@ const claimForMe = ({
         <AppearanceActions class="ms-auto" />
       </div>
 
-      <UAlert
+      <ApiErrorAlert
         v-if="status === 'error'"
         title="Could not open this list"
-        description="It may not exist. Go back to all lists and try again."
-        icon="i-lucide-circle-alert"
-        color="error"
-        variant="subtle"
+        :error
       />
 
       <p v-else-if="!list" class="text-muted">Loading…</p>
