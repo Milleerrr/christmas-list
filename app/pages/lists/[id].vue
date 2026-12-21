@@ -1,27 +1,23 @@
 <script setup lang="ts">
+import { useAuthSession } from '~/lib/auth-client'
 import type { ClaimRole, ClaimStatus } from '#shared/types/claim'
 import type { Wish, WishFields, WishWithClaims } from '#shared/types/wish'
 
 const route = useRoute()
-const toast = useToast()
+const showApiErrorToast = useApiErrorToast()
+const { $api } = useNuxtApp()
 
 const id = computed(() => String(route.params.id))
 const {
   data: list,
   status,
+  error,
   refresh
-} = await useFetch(() => `/api/lists/${id.value}`)
-const { data: viewer } = await useFetch('/api/viewer')
-const { data: eligibleClaimers } = await useFetch(
+} = await useApi(() => `/api/lists/${id.value}`)
+const { data: session } = await useAuthSession()
+const { data: eligibleClaimers } = await useApi(
   () => `/api/lists/${id.value}/people`
 )
-
-const getApiErrorMessage = (error: unknown) => {
-  return (
-    (error as { data?: { message?: string } }).data?.message ??
-    'Please try again'
-  )
-}
 
 const editWish = async ({
   wish,
@@ -31,35 +27,27 @@ const editWish = async ({
   changes: Partial<WishFields>
 }): Promise<Wish> => {
   try {
-    const saved = await $fetch(`/api/wishes/${wish.id}`, {
+    const saved = await $api(`/api/wishes/${wish.id}`, {
       method: 'PATCH',
       body: changes
     })
     await refresh()
     return saved
   } catch (error) {
-    toast.add({
-      title: 'Could not save that change',
-      description: getApiErrorMessage(error),
-      color: 'error'
-    })
+    showApiErrorToast({ title: 'Could not save that change', error })
     throw error
   }
 }
 
 const addWish = async (item: string) => {
   try {
-    await $fetch(`/api/lists/${id.value}/wishes`, {
+    await $api(`/api/lists/${id.value}/wishes`, {
       method: 'POST',
       body: { item }
     })
     await refresh()
   } catch (error) {
-    toast.add({
-      title: 'Could not add that wish',
-      description: getApiErrorMessage(error),
-      color: 'error'
-    })
+    showApiErrorToast({ title: 'Could not add that wish', error })
     throw error
   }
 }
@@ -75,11 +63,7 @@ const submitClaimUpdateAndRefreshList = async ({
     await request()
     await refresh()
   } catch (error) {
-    toast.add({
-      title: errorTitle,
-      description: getApiErrorMessage(error),
-      color: 'error'
-    })
+    showApiErrorToast({ title: errorTitle, error })
     throw error
   }
 }
@@ -96,7 +80,7 @@ const addClaimer = ({
   submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not add that claimer',
     request: () =>
-      $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
+      $api(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
         method: 'POST'
       })
   })
@@ -113,7 +97,7 @@ const removeClaimer = ({
   submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not remove that claimer',
     request: () =>
-      $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
+      $api(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
         method: 'DELETE'
       })
   })
@@ -128,7 +112,7 @@ const setStatus = async ({
   await submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not change the status',
     request: () =>
-      $fetch(`/api/wishes/${wish.id}/status`, {
+      $api(`/api/wishes/${wish.id}/status`, {
         method: 'PATCH',
         body: { status }
       })
@@ -146,29 +130,29 @@ const claimForMe = ({
   submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not claim those wishes',
     request: () =>
-      $fetch('/api/claims', { method: 'POST', body: { wishIds, role } })
+      $api('/api/claims', { method: 'POST', body: { wishIds, role } })
   })
 </script>
 
 <template>
   <UMain>
     <UContainer class="flex flex-col gap-6 py-10">
-      <UButton
-        :to="{ path: '/', query: list ? { year: list.year } : undefined }"
-        label="All lists"
-        icon="i-lucide-arrow-left"
-        color="neutral"
-        variant="link"
-        class="self-start px-0"
-      />
+      <div class="flex items-center">
+        <UButton
+          :to="{ path: '/', query: list ? { year: list.year } : undefined }"
+          label="All lists"
+          icon="i-lucide-arrow-left"
+          color="neutral"
+          variant="link"
+          class="px-0"
+        />
+        <AppearanceActions class="ms-auto" />
+      </div>
 
-      <UAlert
+      <ApiErrorAlert
         v-if="status === 'error'"
         title="Could not open this list"
-        description="It may not exist. Go back to all lists and try again."
-        icon="i-lucide-circle-alert"
-        color="error"
-        variant="subtle"
+        :error
       />
 
       <p v-else-if="!list" class="text-muted">Loading…</p>
@@ -188,7 +172,7 @@ const claimForMe = ({
           v-else
           :wishes="list.wishes"
           :people="eligibleClaimers ?? []"
-          :viewer-id="viewer?.id"
+          :viewer-id="session?.user.id"
           :add-claimer="addClaimer"
           :remove-claimer="removeClaimer"
           :set-status="setStatus"

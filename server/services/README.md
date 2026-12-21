@@ -4,27 +4,27 @@ Business logic lives here, one folder per domain concept (`User/`, later `List/`
 
 ## Adding an action
 
-1. **Route** in `server/api/<resource>/`, one folder per resource. The file name is the URL and the method: `viewer/index.get.ts` serves `GET /api/viewer`, `lists/[id].patch.ts` serves `PATCH /api/lists/:id`. Each file is a plain Nuxt `defineEventHandler`. Validate input with h3's `getValidatedQuery`, `getValidatedRouterParams` or `readValidatedBody` and a Zod schema declared in the same file. Invalid input returns 400 before your code runs.
+1. **Route** in `server/api/<resource>/`, one folder per resource. The file name is the URL and the method: `years/index.get.ts` serves `GET /api/years`, `lists/[id].patch.ts` serves `PATCH /api/lists/:id`. Each file is a plain Nuxt `defineEventHandler`. Validate input with h3's `getValidatedQuery`, `getValidatedRouterParams` or `readValidatedBody` and a Zod schema declared in the same file. Invalid input returns 400 before your code runs.
 
    ```ts
-   const querySchema = z.object({ userId: z.string().trim().min(1) })
+   const paramsSchema = z.object({ id: z.string().min(1) })
 
    export default defineEventHandler(async event => {
-     const { userId } = await getValidatedQuery(event, data =>
-       querySchema.parse(data)
+     const { id } = await getValidatedRouterParams(event, data =>
+       paramsSchema.parse(data)
      )
-     return useServices().users.getViewerById(userId)
+     return useServices().lists.getEligibleClaimersForList(id)
    })
    ```
 
-   The return type flows through to `$fetch` / `useFetch` on the frontend.
+   The return type flows through to `$api` / `useApi` on the frontend.
 
 2. **Service method** in `server/services/<Concept>/index.ts`, on a class that extends `Service`. It takes already-parsed input and reads the database through `this.db`. It reaches other services through `this.services`. Register new classes in `server/services/index.ts`.
 3. **Expected failures** throw h3's `createError({ status: 404, message: 'Unknown user' })`, imported from `h3`. Anything else thrown is a bug: Nitro returns a 500 and hides the message in production.
 4. **Response type** in `shared/types/<concept>.ts`, derived from the row type with `Pick` (see [Types](#types)). Annotate the service method with it. If a form needs the same Zod schema as a route, move that schema to `shared/utils/`.
 5. **Test** the service next to it (`<concept>.test.ts`) with `useTestDatabase()` and `createService({ db })`. Assert failures with `rejects.toMatchObject({ statusCode: 404 })`.
 
-6. **Frontend** calls the route with `useFetch('/api/<resource>')` or `$fetch`. Nitro infers the response type from the route, so a page needs no type import. Import the shared type only to name it, for example in a component's props.
+6. **Frontend** calls the route with `useApi('/api/<resource>')` or `useNuxtApp().$api`, never plain `useFetch` or `$fetch`: they show the sign-in page when the session has ended (`app/plugins/api.ts`). Nitro infers the response type from the route, so a page needs no type import. Import the shared type only to name it, for example in a component's props.
 
 ## Types
 
@@ -34,7 +34,7 @@ There are two kinds, and the second is built from the first:
 - **Response types** say what a route returns. They live in `shared/types/<concept>.ts` and pick from a row type, so a column's type changes in one place:
 
   ```ts
-  export type Viewer = Pick<SelectUser, 'id' | 'name' | 'image' | 'email'>
+  export type UserSummary = Pick<SelectUser, 'id' | 'name' | 'image'>
   ```
 
   Pick only what the page needs. Never send a whole row, since some columns are private. To add or reshape a field, extend the picked type: `Pick<SelectList, 'id' | 'year'> & { ownerName: string }`.
@@ -42,13 +42,13 @@ There are two kinds, and the second is built from the first:
 The service selects the same columns, so the row it reads is the response with no mapping:
 
 ```ts
-async getViewerById(userId: string): Promise<Viewer> {
-  const viewer = await this.db.query.user.findFirst({
-    columns: { id: true, name: true, image: true, email: true },
-    where: eq(user.id, userId)
+async getUsersByIds(userIds: string[]): Promise<UserSummary[]> {
+  if (userIds.length === 0) return []
+
+  return this.db.query.user.findMany({
+    columns: { id: true, name: true, image: true },
+    where: { id: { in: userIds } }
   })
-  if (!viewer) throw createError({ status: 404, message: `Unknown user: ${userId}` })
-  return viewer
 }
 ```
 

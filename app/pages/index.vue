@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { authClient, clearAuthSession } from '~/lib/auth-client'
 import {
   christmasYearSchema,
   currentChristmasYear
 } from '#shared/utils/christmas-year'
 
 const route = useRoute()
-const toast = useToast()
-
-const { data: viewer } = await useFetch('/api/viewer')
+const showApiErrorToast = useApiErrorToast()
+const { $api } = useNuxtApp()
 
 const currentYear = useState('current-christmas-year', () =>
   currentChristmasYear()
@@ -24,12 +22,13 @@ const year = computed<number>({
   }
 })
 
-const { data: years, refresh: refreshYears } = await useFetch('/api/years')
+const { data: years, refresh: refreshYears } = await useApi('/api/years')
 const {
   data: listSummaries,
   status: listsStatus,
+  error: listsError,
   refresh: refreshLists
-} = await useFetch('/api/lists', { query: { year } })
+} = await useApi('/api/lists', { query: { year } })
 const areListsLoaded = computed(() => listsStatus.value === 'success')
 
 const yearItems = computed(() => {
@@ -74,53 +73,27 @@ const creating = ref(false)
 async function createList() {
   creating.value = true
   try {
-    await $fetch('/api/lists', { method: 'POST', body: { year: year.value } })
+    await $api('/api/lists', { method: 'POST', body: { year: year.value } })
     await Promise.all([refreshLists(), refreshYears()])
   } catch (error) {
-    toast.add({
-      title: 'Could not create your list',
-      description:
-        (error as { data?: { message?: string } }).data?.message ??
-        'Please try again',
-      color: 'error'
-    })
+    showApiErrorToast({ title: 'Could not create your list', error })
   } finally {
     creating.value = false
   }
-}
-
-async function signOut() {
-  await authClient.signOut()
-  clearAuthSession()
-  await navigateTo('/login')
 }
 </script>
 
 <template>
   <UMain>
-    <UContainer class="flex items-center justify-between gap-4 py-10">
-      <div class="flex items-center gap-4">
-        <h1 class="text-2xl font-semibold text-highlighted">Christmas lists</h1>
+    <UContainer class="py-10">
+      <PageHeader title="Christmas lists">
         <USelect
           v-model="year"
           :items="yearItems"
           aria-label="Christmas year"
           class="w-28"
         />
-      </div>
-      <div class="flex items-center gap-3">
-        <template v-if="viewer">
-          <span class="text-muted">{{ viewer.name }}</span>
-          <UAvatar :src="viewer.image ?? undefined" :alt="viewer.name" />
-        </template>
-        <UButton
-          label="Sign out"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-log-out"
-          @click="signOut"
-        />
-      </div>
+      </PageHeader>
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
@@ -142,13 +115,10 @@ async function signOut() {
         ]"
       />
 
-      <UAlert
+      <ApiErrorAlert
         v-if="listsStatus === 'error'"
         title="Could not load the lists"
-        description="Please reload the page."
-        icon="i-lucide-circle-alert"
-        color="error"
-        variant="subtle"
+        :error="listsError"
       />
 
       <p v-else-if="!areListsLoaded" class="text-muted">Loading…</p>
