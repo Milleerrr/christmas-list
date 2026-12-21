@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { authClient, clearAuthSession } from '~/lib/auth-client'
+import { authClient, useAuthSession, clearAuthSession } from '~/lib/auth-client'
 
 defineProps<{ collapsed: boolean }>()
 
-const { data: viewer } = await useFetch('/api/viewer')
+const { data: session } = await useAuthSession()
 
 const signOut = async () => {
   await authClient.signOut()
@@ -13,11 +13,11 @@ const signOut = async () => {
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-1">
+  <div class="flex w-full flex-col gap-2">
     <UUser
-      v-if="viewer"
-      :name="collapsed ? undefined : viewer.name"
-      :avatar="{ src: viewer.image ?? undefined, alt: viewer.name }"
+      v-if="session"
+      :name="collapsed ? undefined : session.user.name"
+      :avatar="{ src: session.user.image ?? undefined, alt: session.user.name }"
       class="min-w-0"
     />
 
@@ -25,8 +25,6 @@ const signOut = async () => {
       :label="collapsed ? undefined : 'Sign out'"
       aria-label="Sign out"
       icon="i-lucide-log-out"
-      color="neutral"
-      variant="ghost"
       :square="collapsed"
       :block="!collapsed"
       :class="{ 'justify-start': !collapsed }"

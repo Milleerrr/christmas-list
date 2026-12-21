@@ -17,7 +17,7 @@ export function useAuthSession() {
 
 /**
  * Drops the cached session and everything else Nuxt cached for the User who
- * was signed in (their viewer, the lists they saw), so the next User on this
+ * was signed in (the lists they saw), so the next User on this
  * tab never sees it.
  */
 export function clearAuthSession() {

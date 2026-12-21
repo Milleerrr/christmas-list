@@ -1,18 +1,20 @@
 <script setup lang="ts">
+import { useAuthSession } from '~/lib/auth-client'
 import type { ClaimRole, ClaimStatus } from '#shared/types/claim'
 import type { Wish, WishFields, WishWithClaims } from '#shared/types/wish'
 
 const route = useRoute()
 const toast = useToast()
+const { $api } = useNuxtApp()
 
 const id = computed(() => String(route.params.id))
 const {
   data: list,
   status,
   refresh
-} = await useFetch(() => `/api/lists/${id.value}`)
-const { data: viewer } = await useFetch('/api/viewer')
-const { data: eligibleClaimers } = await useFetch(
+} = await useApi(() => `/api/lists/${id.value}`)
+const { data: session } = await useAuthSession()
+const { data: eligibleClaimers } = await useApi(
   () => `/api/lists/${id.value}/people`
 )
 
@@ -31,7 +33,7 @@ const editWish = async ({
   changes: Partial<WishFields>
 }): Promise<Wish> => {
   try {
-    const saved = await $fetch(`/api/wishes/${wish.id}`, {
+    const saved = await $api(`/api/wishes/${wish.id}`, {
       method: 'PATCH',
       body: changes
     })
@@ -49,7 +51,7 @@ const editWish = async ({
 
 const addWish = async (item: string) => {
   try {
-    await $fetch(`/api/lists/${id.value}/wishes`, {
+    await $api(`/api/lists/${id.value}/wishes`, {
       method: 'POST',
       body: { item }
     })
@@ -96,7 +98,7 @@ const addClaimer = ({
   submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not add that claimer',
     request: () =>
-      $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
+      $api(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
         method: 'POST'
       })
   })
@@ -113,7 +115,7 @@ const removeClaimer = ({
   submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not remove that claimer',
     request: () =>
-      $fetch(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
+      $api(`/api/wishes/${wish.id}/claimers/${role}/${userId}`, {
         method: 'DELETE'
       })
   })
@@ -128,7 +130,7 @@ const setStatus = async ({
   await submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not change the status',
     request: () =>
-      $fetch(`/api/wishes/${wish.id}/status`, {
+      $api(`/api/wishes/${wish.id}/status`, {
         method: 'PATCH',
         body: { status }
       })
@@ -146,7 +148,7 @@ const claimForMe = ({
   submitClaimUpdateAndRefreshList({
     errorTitle: 'Could not claim those wishes',
     request: () =>
-      $fetch('/api/claims', { method: 'POST', body: { wishIds, role } })
+      $api('/api/claims', { method: 'POST', body: { wishIds, role } })
   })
 </script>
 
@@ -191,7 +193,7 @@ const claimForMe = ({
           v-else
           :wishes="list.wishes"
           :people="eligibleClaimers ?? []"
-          :viewer-id="viewer?.id"
+          :viewer-id="session?.user.id"
           :add-claimer="addClaimer"
           :remove-claimer="removeClaimer"
           :set-status="setStatus"

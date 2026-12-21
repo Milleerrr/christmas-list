@@ -6,6 +6,7 @@ import {
 
 const route = useRoute()
 const toast = useToast()
+const { $api } = useNuxtApp()
 
 const currentYear = useState('current-christmas-year', () =>
   currentChristmasYear()
@@ -21,12 +22,12 @@ const year = computed<number>({
   }
 })
 
-const { data: years, refresh: refreshYears } = await useFetch('/api/years')
+const { data: years, refresh: refreshYears } = await useApi('/api/years')
 const {
   data: listSummaries,
   status: listsStatus,
   refresh: refreshLists
-} = await useFetch('/api/lists', { query: { year } })
+} = await useApi('/api/lists', { query: { year } })
 const areListsLoaded = computed(() => listsStatus.value === 'success')
 
 const yearItems = computed(() => {
@@ -71,7 +72,7 @@ const creating = ref(false)
 async function createList() {
   creating.value = true
   try {
-    await $fetch('/api/lists', { method: 'POST', body: { year: year.value } })
+    await $api('/api/lists', { method: 'POST', body: { year: year.value } })
     await Promise.all([refreshLists(), refreshYears()])
   } catch (error) {
     toast.add({

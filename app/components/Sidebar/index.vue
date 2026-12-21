@@ -17,7 +17,7 @@ const items: NavigationMenuItem[] = [
     resizable
     :default-size="16"
     :min-size="12"
-    :max-size="24"
+    :max-size="18"
     :collapsed-size="4"
     :ui="{ footer: 'border-t border-default' }"
   >
@@ -31,14 +31,14 @@ const items: NavigationMenuItem[] = [
     <template #default="{ collapsed }">
       <UNavigationMenu
         :items="items"
-        :collapsed="collapsed"
+        :collapsed
         orientation="vertical"
         highlight
       />
     </template>
 
     <template #footer="{ collapsed }">
-      <SidebarUser :collapsed="collapsed" />
+      <SidebarUser :collapsed />
     </template>
   </UDashboardSidebar>
 </template>
