@@ -36,11 +36,11 @@ export const useConvertedCost = () => {
     )
   }
 
-  const formatShareForViewer = (cost: WishCost, buyerCount: number) => {
+  const formatConvertedShare = (cost: WishCost, buyerCount: number) => {
     const converted = convert(cost)
     const share = formatShare(converted ?? cost, buyerCount)
     return share && (converted ? asEstimate(share) : share)
   }
 
-  return { formatConverted, formatShareForViewer }
+  return { formatConverted, formatConvertedShare }
 }
