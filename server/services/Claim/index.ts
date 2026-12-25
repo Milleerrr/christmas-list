@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { createError } from 'h3'
 import type { ClaimRole, Claimers } from '#shared/types/claim'
+import type { ClaimedWish } from '#shared/types/wish'
 import { claim } from '../../../shared/db/schema'
 import { groupClaimersByWishId } from './groupClaimersByWishId'
 import { Service } from '../Service'
@@ -74,6 +75,35 @@ export class ClaimService extends Service {
     })
 
     return groupClaimersByWishId(wishIds, claims)
+  }
+
+  async getClaimedWishesForYear({
+    userId,
+    year
+  }: {
+    userId: string
+    year: number
+  }): Promise<ClaimedWish[]> {
+    const claimedWishes = await this.db.query.wish.findMany({
+      columns: { id: true, item: true, cost: true, status: true },
+      where: { claims: { userId }, list: { year } },
+      orderBy: { listId: 'asc', position: 'asc' },
+      with: {
+        claims: {
+          columns: { role: true },
+          where: { userId },
+          orderBy: { role: 'asc' }
+        },
+        list: {
+          columns: { id: true },
+          with: { owner: { columns: { name: true } } }
+        }
+      }
+    })
+
+    return claimedWishes.sort((a, b) =>
+      a.list.owner.name.localeCompare(b.list.owner.name)
+    )
   }
 
   private async validateClaimChange({

@@ -130,6 +130,14 @@ export class ListService extends Service {
     return combineAndSortChristmasYears(listYears.map(row => row.year))
   }
 
+  async ensureYearIsAvailable(year: number): Promise<void> {
+    if (!(await this.getAvailableChristmasYears()).includes(year))
+      throw createError({
+        status: 400,
+        message: `${year} is not available. Choose this year, next year, or a year that already has a list`
+      })
+  }
+
   async getListSummariesForYear({
     viewerId,
     year

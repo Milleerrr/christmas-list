@@ -32,7 +32,7 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 17. As a signed-in user, I want the home view to list every person who has a list for the selected year, so that I can open anyone's wishes.
 18. As a list owner, I want my own list on that home view, so that I can open it and edit my wishes.
 19. As a list owner, I want my home summary to show my name and how many wishes I wrote, so that I can see my list without learning how many have been claimed.
-20. As a signed-in user, I want "You're getting" on the home view for the selected year, so that I can see what I have said I will buy.
+20. As a signed-in user, I want "You're getting" as its own page, linked from the sidebar, for the selected year, so that I can see what I have said I will buy.
 21. As a signed-in user, I want "You're getting" to show the wish, who it is for, and my status, so that I can tell claimed from ordered from delivered.
 22. As a signed-in user, I want "You're getting" to be visible only to me, so that the people I am buying for cannot open my shopping list.
 23. As a signed-in user with no claims, I want "You're getting" to be an empty table, so that the page still makes sense.
@@ -68,7 +68,6 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 53. As a signed-in user who is not the owner, I want to filter a list by claimer, including "Me" and "Unclaimed", so that I can see what is still open or what someone is getting.
 54. As a signed-in user who is not the owner, I want to filter a list by status, so that I can see which wishes are ordered or delivered.
 55. As a list owner, I want no claimer or status columns or filters on my own list, so that the filter options cannot reveal who has claimed what.
-56. As a signed-in user, I want to filter "You're getting" by status, so that I can see what I still have to order.
 
 ## Implementation Decisions
 

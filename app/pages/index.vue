@@ -1,42 +1,16 @@
 <script setup lang="ts">
-import {
-  christmasYearSchema,
-  currentChristmasYear
-} from '#shared/utils/christmas-year'
-
-const route = useRoute()
 const showApiErrorToast = useApiErrorToast()
 const { $api } = useNuxtApp()
 
-const currentYear = useState('current-christmas-year', () =>
-  currentChristmasYear()
-)
-
-const year = computed<number>({
-  get: () => {
-    const parsed = christmasYearSchema.safeParse(route.query.year)
-    return parsed.success ? parsed.data : currentYear.value
-  },
-  set: value => {
-    void navigateTo({ query: { ...route.query, year: value } })
-  }
-})
-
-const { data: years, refresh: refreshYears } = await useApi('/api/years')
+const year = useSelectedChristmasYear()
 const {
   data: listSummaries,
+  pending: listsPending,
   status: listsStatus,
   error: listsError,
   refresh: refreshLists
 } = await useApi('/api/lists', { query: { year } })
 const areListsLoaded = computed(() => listsStatus.value === 'success')
-
-const yearItems = computed(() => {
-  const offered = new Set([...(years.value ?? []), year.value])
-  return [...offered]
-    .sort((a, b) => a - b)
-    .map(value => ({ label: String(value), value }))
-})
 
 const myList = computed(() =>
   listSummaries.value?.find(listSummary => listSummary.mine)
@@ -73,8 +47,8 @@ const creating = ref(false)
 async function createList() {
   creating.value = true
   try {
-    await $api('/api/lists', { method: 'POST', body: { year: year.value } })
-    await Promise.all([refreshLists(), refreshYears()])
+    await $api('/api/lists', { method: 'POST', query: { year: year.value } })
+    await refreshLists()
   } catch (error) {
     showApiErrorToast({ title: 'Could not create your list', error })
   } finally {
@@ -86,14 +60,7 @@ async function createList() {
 <template>
   <UMain>
     <UContainer class="py-10">
-      <PageHeader title="Christmas lists">
-        <USelect
-          v-model="year"
-          :items="yearItems"
-          aria-label="Christmas year"
-          class="w-28"
-        />
-      </PageHeader>
+      <PageHeader title="Christmas lists" />
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
@@ -115,70 +82,68 @@ async function createList() {
         ]"
       />
 
-      <ApiErrorAlert
-        v-if="listsStatus === 'error'"
-        title="Could not load the lists"
+      <ApiState
+        :loading="listsPending"
         :error="listsError"
-      />
+        error-title="Could not load the lists"
+      >
+        <p v-if="listSummaries?.length === 0" class="text-muted">
+          Nobody has a list for {{ year }} yet.
+        </p>
 
-      <p v-else-if="!areListsLoaded" class="text-muted">Loading…</p>
-
-      <p v-else-if="listSummaries?.length === 0" class="text-muted">
-        Nobody has a list for {{ year }} yet.
-      </p>
-
-      <ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        <li v-for="listSummary in listSummaries" :key="listSummary.id">
-          <NuxtLink
-            :to="`/lists/${listSummary.id}`"
-            class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <UCard
-              class="overflow-hidden transition-colors hover:bg-elevated/50"
-              :ui="{ body: 'p-0 sm:p-0' }"
+        <ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <li v-for="listSummary in listSummaries" :key="listSummary.id">
+            <NuxtLink
+              :to="{ path: `/lists/${listSummary.id}`, query: { year } }"
+              class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <div class="relative">
-                <img
-                  v-if="
-                    listSummary.ownerImage &&
-                    !failedOwnerImageListIds.has(listSummary.id)
-                  "
-                  :src="cardPicture(listSummary.ownerImage)"
-                  alt=""
-                  class="aspect-4/3 w-full object-cover"
-                  @error="pictureFailed(listSummary.id)"
-                />
-                <div
-                  v-else
-                  aria-hidden="true"
-                  class="flex aspect-4/3 w-full items-center justify-center bg-primary/10 text-5xl font-semibold text-primary"
-                >
-                  {{ initials(listSummary.ownerName) }}
+              <UCard
+                class="overflow-hidden transition-colors hover:bg-elevated/50"
+                :ui="{ body: 'p-0 sm:p-0' }"
+              >
+                <div class="relative">
+                  <img
+                    v-if="
+                      listSummary.ownerImage &&
+                      !failedOwnerImageListIds.has(listSummary.id)
+                    "
+                    :src="cardPicture(listSummary.ownerImage)"
+                    alt=""
+                    class="aspect-4/3 w-full object-cover"
+                    @error="pictureFailed(listSummary.id)"
+                  />
+                  <div
+                    v-else
+                    aria-hidden="true"
+                    class="flex aspect-4/3 w-full items-center justify-center bg-primary/10 text-5xl font-semibold text-primary"
+                  >
+                    {{ initials(listSummary.ownerName) }}
+                  </div>
+                  <UBadge
+                    v-if="listSummary.mine"
+                    label="Mine"
+                    color="primary"
+                    variant="solid"
+                    class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 shadow-sm ring-2 ring-(--ui-bg)"
+                  />
                 </div>
-                <UBadge
-                  v-if="listSummary.mine"
-                  label="Mine"
-                  color="primary"
-                  variant="solid"
-                  class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 shadow-sm ring-2 ring-(--ui-bg)"
-                />
-              </div>
-              <div class="px-4 pt-6 pb-4 text-center">
-                <h2 class="truncate text-lg font-semibold text-highlighted">
-                  {{ listSummary.ownerName }}
-                </h2>
-                <p class="text-sm text-muted">
-                  {{
-                    listSummary.wishCount === 1
-                      ? '1 wish'
-                      : `${listSummary.wishCount} wishes`
-                  }}
-                </p>
-              </div>
-            </UCard>
-          </NuxtLink>
-        </li>
-      </ul>
+                <div class="px-4 pt-6 pb-4 text-center">
+                  <h2 class="truncate text-lg font-semibold text-highlighted">
+                    {{ listSummary.ownerName }}
+                  </h2>
+                  <p class="text-sm text-muted">
+                    {{
+                      listSummary.wishCount === 1
+                        ? '1 wish'
+                        : `${listSummary.wishCount} wishes`
+                    }}
+                  </p>
+                </div>
+              </UCard>
+            </NuxtLink>
+          </li>
+        </ul>
+      </ApiState>
     </UContainer>
   </UMain>
 </template>

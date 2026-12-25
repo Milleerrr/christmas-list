@@ -39,6 +39,19 @@ describe('lists', () => {
     ])
   })
 
+  test('allows this year, next year and years with a list, and refuses any other', async () => {
+    setToday('2026-12-10T12:00:00')
+    const { lists } = testDb.services
+    await lists.create({ ownerId: ann.id, year: 2025 })
+
+    for (const year of [2025, 2026, 2027])
+      await expect(lists.ensureYearIsAvailable(year)).resolves.toBeUndefined()
+    for (const year of [2024, 2028])
+      await expect(lists.ensureYearIsAvailable(year)).rejects.toMatchObject({
+        statusCode: 400
+      })
+  })
+
   test('summarises everyone with a list that year, viewer first, with wish counts and pictures', async () => {
     const { lists, wishes } = testDb.services
 
