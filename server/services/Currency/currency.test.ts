@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { fetchExchangeRates } from './exchange-rates'
+import { useTestDatabase } from '../useTestDatabase'
+
+const testDb = useTestDatabase()
+
+const getExchangeRates = () => testDb.services.currencies.getExchangeRates()
 
 const respondWith = (body: unknown, status = 200) =>
   vi.stubGlobal('fetch', () => Promise.resolve(Response.json(body, { status })))
@@ -13,11 +17,11 @@ const rate = (quote: string, rate: number) => ({
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('fetchExchangeRates', () => {
+describe('getExchangeRates', () => {
   test('returns how much of each currency one pound buys', async () => {
     respondWith([rate('EUR', 1.2), rate('USD', 1.25)])
 
-    await expect(fetchExchangeRates()).resolves.toEqual({
+    await expect(getExchangeRates()).resolves.toEqual({
       GBP: 1,
       USD: 1.25,
       EUR: 1.2
@@ -30,7 +34,7 @@ describe('fetchExchangeRates', () => {
   ])('refuses a response with %s', async (_, body, status) => {
     respondWith(body, status)
 
-    await expect(fetchExchangeRates()).rejects.toMatchObject({
+    await expect(getExchangeRates()).rejects.toMatchObject({
       statusCode: 502
     })
   })
@@ -38,7 +42,7 @@ describe('fetchExchangeRates', () => {
   test('refuses when Frankfurter cannot be reached', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
 
-    await expect(fetchExchangeRates()).rejects.toMatchObject({
+    await expect(getExchangeRates()).rejects.toMatchObject({
       statusCode: 502
     })
   })

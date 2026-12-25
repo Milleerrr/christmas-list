@@ -1,3 +1,4 @@
+import type { ExchangeRates } from '../types/currency'
 import type { WishCost } from '../types/wish'
 
 export const currencies = ['GBP', 'USD', 'EUR'] as const
@@ -54,9 +55,6 @@ export function formatShare(
 
   return formatCost(splitCost(costMinor, buyerCount), costCurrency)
 }
-
-/** How much of each currency one pound buys. */
-export type ExchangeRates = Record<Currency, number>
 
 /** Only ever for display. */
 export function convertCost({

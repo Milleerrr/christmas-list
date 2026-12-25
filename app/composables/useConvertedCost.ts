@@ -1,4 +1,4 @@
-import type { ExchangeRates } from '#shared/utils/cost'
+import type { ExchangeRates } from '#shared/types/currency'
 import type { WishCost } from '#shared/types/wish'
 
 export const useConvertedCost = () => {
