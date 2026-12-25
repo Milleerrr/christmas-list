@@ -49,10 +49,15 @@ const roles: { key: ClaimRole; label: string }[] = [
 
 const columns: TableColumn<WishWithClaims>[] = [
   { id: 'select' },
-  ...wishFields.map(field => ({ accessorKey: field.key, header: field.label })),
+  ...wishFields.map(field => ({ id: field.key, header: field.label })),
   { id: 'status', header: 'Status' },
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
+
+const shareEach = ({ costMinor, costCurrency, buyer }: WishWithClaims) =>
+  costMinor !== null && buyer.length > 1
+    ? `${formatCost(splitCost(costMinor, buyer.length), costCurrency)} each`
+    : undefined
 
 const rowSelection = ref<Record<string, boolean>>({})
 
@@ -177,7 +182,17 @@ const setSaveStatus = (wish: WishWithClaims) => {
         :key="field.key"
         #[`${field.key}-cell`]="{ row }"
       >
-        <WishFieldCell :field="field.key" :value="row.original[field.key]" />
+        <WishCost
+          v-if="field.key === 'cost'"
+          :cost-minor="row.original.costMinor"
+          :cost-currency="row.original.costCurrency"
+          :share="shareEach(row.original)"
+        />
+        <WishFieldCell
+          v-else
+          :field="field.key"
+          :value="row.original[field.key]"
+        />
       </template>
     </UTable>
   </div>

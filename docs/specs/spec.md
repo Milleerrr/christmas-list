@@ -37,9 +37,9 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 22. As a signed-in user, I want "You're getting" to be visible only to me, so that the people I am buying for cannot open my shopping list.
 23. As a signed-in user with no claims, I want "You're getting" to be an empty table, so that the page still makes sense.
 24. As a list owner, I want to add a wish with a title, so that people know what I want.
-25. As a list owner, I want a link, size, colour, quantity, and notes on a wish to be optional, so that I only fill in what matters.
+25. As a list owner, I want a link, cost, size, colour, quantity, and notes on a wish to be optional, so that I only fill in what matters.
 26. As a list owner, I want wishes to stay in the order I added them, so that the list does not reshuffle itself.
-27. As a list owner, I want to edit a wish's title, link, size, colour, quantity, and notes at any time, so that I can correct a size or replace a dead link.
+27. As a list owner, I want to edit a wish's title, link, cost, size, colour, quantity, and notes at any time, so that I can correct a size or replace a dead link.
 28. As a claimer, I want an edit by the owner to leave my claim in place, so that I am still the person getting that wish and I see the new details.
 29. As a claimer, I want to be unable to edit someone else's wish, so that only the owner changes what they asked for.
 30. As a signed-in user, I want to claim an unclaimed wish on someone else's list with "I'll get this", so that other people can see I am getting it.
@@ -68,6 +68,8 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 53. As a signed-in user who is not the owner, I want to filter a list by claimer, including "Me" and "Unclaimed", so that I can see what is still open or what someone is getting.
 54. As a signed-in user who is not the owner, I want to filter a list by status, so that I can see which wishes are ordered or delivered.
 55. As a list owner, I want no claimer or status columns or filters on my own list, so that the filter options cannot reveal who has claimed what.
+56. As a list owner, I want to type a cost and have it formatted as money in £, $ or €, so that I do not have to add the currency symbol myself.
+57. As a buyer splitting a wish, I want to see my share, so that I know what I owe.
 
 ## Implementation Decisions
 
@@ -76,7 +78,8 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 - Better Auth provides Google and email-and-password sign-in, email verification, and the password-reset flow. The same email is one user. Google verifies the email itself. An email-and-password user confirms their email with a one-time code (Better Auth's email OTP plugin) before they can sign in, and a Google sign-in only links to a password user whose email is verified. The verification code and the password reset are the only emails, and both need a transactional email provider. Google is the login people are expected to use. Better Auth stays outside the domain services. They receive a user id.
 - Persistence is one SQLite file through Drizzle, as recorded in the SQLite decision. Locally the file sits in the project. On Railway it sits on a volume mounted for the single replica, with WAL mode and volume backups. Migrations are Drizzle migrations. Schema types stay portable: text ids, integer timestamps, integer booleans.
 - The domain lives in three services, one folder each under `server/services/` (see its README): `List/` creates a list for a user and year, reads a list for a viewer, and lists the Christmas years. `Wish/` adds, edits, and deletes a wish. `Claim/` claims, joins, sets status, sets note, releases, and reads "You're getting" for a viewer and year. A service reaches the others through `this.services` rather than reading their tables, so each rule has one home. Pages and routes call these services and do not reimplement the rules.
-- A list is unique per user per Christmas year. A claim is unique per user per wish. A wish stores title (required), link, size, colour, quantity, and notes. Quantity is stored as written. It does not generate claim slots. There is no price.
+- A list is unique per user per Christmas year. A claim is unique per user per wish. A wish stores title (required), link, cost, size, colour, quantity, and notes. Quantity is stored as written. It does not generate claim slots. A cost is optional and stored as whole pence or cents with a currency (GBP, USD or EUR, default GBP), so one list can mix currencies.
+- With two or more buyers, readers other than the owner see each buyer's share: the cost divided by the number of buyers, rounded up to the next penny. Gifters do not count. The owner never receives a share or a number of buyers.
 - Deleting a wish is a soft delete. The owner always can do it. The confirmation copy does not depend on whether any claim exists. Suggested words: be aware that someone might already have claimed this item. The owner has no archive. Claimers still see the wish on "You're getting" as removed, including the title and who it was for. The details they need in order to stop buying it stay on that row.
 - Reading a list as its owner returns wishes and wish fields only. Reading it as anyone else returns wishes plus each claim's user, status, and note. "You're getting" returns only claims held by the viewer, for that year, including removed wishes, and never wishes from the viewer's own list.
 - A user cannot claim or join a wish on their own list. A second claim by the same user on the same wish is rejected. Release deletes that user's claim only. Status changes apply only to the caller's claim. Editing a wish does not drop claims.
@@ -108,7 +111,7 @@ Cover at least:
 - Guest or public pages. A link while signed out leads to login.
 - An inbox, toasts-as-a-feed, or email when a wish is added, joined, ordered, delivered, or removed. The email verification code and password reset are the only emails.
 - Pasting an Apple Notes or WhatsApp dump to create wishes.
-- A price field, photos, and comments beyond the claim note.
+- Photos, currency conversion, and comments beyond the claim note.
 - An archive or trash view for the list owner.
 - Treating quantity as a number of seats.
 - An exclusive lock that blocks a second claimer until the first releases.
