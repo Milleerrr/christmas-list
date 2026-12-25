@@ -11,7 +11,7 @@ const {
 } = await useApi('/api/claims', { query: { year } })
 
 const roleLabel = ({ claims }: ClaimedWish) =>
-  claims.length > 1 ? 'Both' : capitalize(claims[0]?.role)
+  claims.length > 1 ? 'Gifter, Buyer' : capitalize(claims[0]?.role)
 
 const columns: TableColumn<ClaimedWish>[] = [
   { accessorKey: 'item', header: 'Wish' },
