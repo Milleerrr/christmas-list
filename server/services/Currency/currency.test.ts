@@ -3,38 +3,35 @@ import { useTestDatabase } from '../useTestDatabase'
 
 const testDb = useTestDatabase()
 
-const getExchangeRates = () => testDb.services.currencies.getExchangeRates()
+const getEuroToPoundRate = () =>
+  testDb.services.currencies.getExchangeRate({ from: 'EUR', to: 'GBP' })
 
-const respondWith = (body: unknown, status = 200) =>
-  vi.stubGlobal('fetch', () => Promise.resolve(Response.json(body, { status })))
-
-const rate = (quote: string, rate: number) => ({
-  date: '2026-12-24',
-  base: 'GBP',
-  quote,
-  rate
-})
+const respondWith = (body: unknown, status = 200) => {
+  const fetch = vi.fn(() => Promise.resolve(Response.json(body, { status })))
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('getExchangeRates', () => {
-  test('returns how much of each currency one pound buys', async () => {
-    respondWith([rate('EUR', 1.2), rate('USD', 1.25)])
+describe('getExchangeRate', () => {
+  test('returns how much one unit of a currency buys of another', async () => {
+    const fetch = respondWith({ base: 'EUR', quote: 'GBP', rate: 0.84 })
 
-    await expect(getExchangeRates()).resolves.toEqual({
-      GBP: 1,
-      USD: 1.25,
-      EUR: 1.2
-    })
+    await expect(getEuroToPoundRate()).resolves.toEqual({ rate: 0.84 })
+    expect(fetch).toHaveBeenCalledWith(
+      'https://api.frankfurter.dev/v2/rate/EUR/GBP',
+      expect.anything()
+    )
   })
 
   test.each([
     ['an error', { message: 'broken' }, 500],
-    ['a currency missing', [rate('USD', 1.25)], 200]
+    ['no rate', { base: 'EUR', quote: 'GBP' }, 200]
   ])('refuses a response with %s', async (_, body, status) => {
     respondWith(body, status)
 
-    await expect(getExchangeRates()).rejects.toMatchObject({
+    await expect(getEuroToPoundRate()).rejects.toMatchObject({
       statusCode: 502
     })
   })
@@ -42,7 +39,7 @@ describe('getExchangeRates', () => {
   test('refuses when Frankfurter cannot be reached', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
 
-    await expect(getExchangeRates()).rejects.toMatchObject({
+    await expect(getEuroToPoundRate()).rejects.toMatchObject({
       statusCode: 502
     })
   })

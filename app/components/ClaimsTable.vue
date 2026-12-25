@@ -54,10 +54,10 @@ const columns: TableColumn<WishWithClaims>[] = [
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
 
-const { formatConvertedShare } = useConvertedCost()
+const { formatShareInDisplayCurrency } = useConvertedCost()
 
 const shareEach = (wish: WishWithClaims) => {
-  const share = formatConvertedShare(wish, wish.buyer.length)
+  const share = formatShareInDisplayCurrency(wish, wish.buyer.length)
   return share && `${share} each`
 }
 

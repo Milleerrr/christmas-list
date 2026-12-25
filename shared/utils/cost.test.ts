@@ -59,16 +59,13 @@ test('formatShare gives a share only when a Cost is split', () => {
   expect(formatShare({ ...cost, costMinor: null }, 3)).toBeUndefined()
 })
 
-describe('convertCost', () => {
-  const rates = { GBP: 1, USD: 1.25, EUR: 1.2 }
-
-  test.each([
-    [6000, 'USD', 'GBP', 4800],
-    [6000, 'GBP', 'USD', 7500],
-    [6000, 'EUR', 'USD', 6250],
-    [1000, 'EUR', 'GBP', 833],
-    [6000, 'EUR', 'EUR', 6000]
-  ] as const)('converts %i %s to %s', (costMinor, from, to, converted) => {
-    expect(convertCost({ costMinor, from, to, rates })).toBe(converted)
-  })
-})
+test.each([
+  [6000, 0.8, 4800],
+  [6000, 1.25, 7500],
+  [1000, 0.8333, 833]
+])(
+  'convertCost turns %i at a rate of %d into %i',
+  (costMinor, rate, result) => {
+    expect(convertCost({ costMinor, rate })).toBe(result)
+  }
+)

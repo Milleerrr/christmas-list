@@ -1,29 +1,17 @@
-import type { ExchangeRates } from '#shared/types/currency'
 import type { WishCost } from '#shared/types/wish'
 
 export const useConvertedCost = () => {
   const { displayCurrency } = useDisplayCurrency()
-
-  const { data: rates } = useApi('/api/exchange-rates', {
-    key: 'exchange-rates',
-    dedupe: 'defer',
-    getCachedData: (key, nuxtApp) =>
-      nuxtApp.payload.data[key] as ExchangeRates | undefined
-  })
+  const exchangeRate = useExchangeRates()
 
   const convert = ({ costMinor, costCurrency }: WishCost) => {
     const to = displayCurrency.value
-    if (costMinor === null || costCurrency === to || !rates.value) return
+    if (costMinor === null || costCurrency === to) return
 
-    return {
-      costMinor: convertCost({
-        costMinor,
-        from: costCurrency,
-        to,
-        rates: rates.value
-      }),
-      costCurrency: to
-    }
+    const rate = exchangeRate(costCurrency, to)
+    if (rate === undefined) return
+
+    return { costMinor: convertCost({ costMinor, rate }), costCurrency: to }
   }
 
   const asEstimate = (amount: string) => `≈ ${amount}`
@@ -36,11 +24,11 @@ export const useConvertedCost = () => {
     )
   }
 
-  const formatConvertedShare = (cost: WishCost, buyerCount: number) => {
+  const formatShareInDisplayCurrency = (cost: WishCost, buyerCount: number) => {
     const converted = convert(cost)
     const share = formatShare(converted ?? cost, buyerCount)
     return share && (converted ? asEstimate(share) : share)
   }
 
-  return { formatConverted, formatConvertedShare }
+  return { formatConverted, formatShareInDisplayCurrency }
 }

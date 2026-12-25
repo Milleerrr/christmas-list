@@ -1,4 +1,3 @@
-import type { ExchangeRates } from '../types/currency'
 import type { WishCost } from '../types/wish'
 
 export const currencies = ['GBP', 'USD', 'EUR'] as const
@@ -56,17 +55,12 @@ export function formatShare(
   return formatCost(splitCost(costMinor, buyerCount), costCurrency)
 }
 
-/** Only ever for display. */
 export function convertCost({
   costMinor,
-  from,
-  to,
-  rates
+  rate
 }: {
   costMinor: number
-  from: Currency
-  to: Currency
-  rates: ExchangeRates
+  rate: number
 }): number {
-  return Math.round((costMinor * rates[to]) / rates[from])
+  return Math.round(costMinor * rate)
 }
