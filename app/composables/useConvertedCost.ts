@@ -1,4 +1,4 @@
-import type { ExchangeRates } from '#shared/utils/cost'
+import type { Currency, ExchangeRates } from '#shared/utils/cost'
 import type { WishCost } from '#shared/types/wish'
 
 export const useConvertedCost = () => {
@@ -11,7 +11,7 @@ export const useConvertedCost = () => {
       nuxtApp.payload.data[key] as ExchangeRates | undefined
   })
 
-  return ({ costMinor, costCurrency }: WishCost) => {
+  const formatConverted = ({ costMinor, costCurrency }: WishCost) => {
     const to = displayCurrency.value
     if (costMinor === null || costCurrency === to || !rates.value) return
 
@@ -21,6 +21,17 @@ export const useConvertedCost = () => {
       to,
       rates: rates.value
     })
-    return `(≈ ${formatCost(converted, to)})`
+    // A no-break space, so a narrow column can't split the brackets.
+    return `(≈\u00a0${formatCost(converted, to)})`
   }
+
+  const formatWithConverted = (costMinor: number, costCurrency: Currency) =>
+    [
+      formatCost(costMinor, costCurrency),
+      formatConverted({ costMinor, costCurrency })
+    ]
+      .filter(Boolean)
+      .join(' ')
+
+  return { formatConverted, formatWithConverted }
 }
