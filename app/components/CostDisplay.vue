@@ -15,7 +15,6 @@ const listedAs = computed(() => `Listed as ${original.value}`)
 </script>
 
 <template>
-  <!-- Opens above, so it doesn't cover the share underneath. -->
   <UPopover v-if="converted" :content="{ side: 'top' }">
     <button
       type="button"

@@ -26,8 +26,7 @@ export const useConvertedCost = () => {
     }
   }
 
-  // A no-break space, so a narrow column can't split the estimate.
-  const asEstimate = (amount: string) => `≈\u00a0${amount}`
+  const asEstimate = (amount: string) => `≈ ${amount}`
 
   const formatConverted = (cost: WishCost) => {
     const converted = convert(cost)
@@ -37,7 +36,6 @@ export const useConvertedCost = () => {
     )
   }
 
-  // Splits the converted Cost, so the Shares shown cover the Cost shown.
   const formatShareForViewer = (cost: WishCost, buyerCount: number) => {
     const converted = convert(cost)
     const share = formatShare(converted ?? cost, buyerCount)
