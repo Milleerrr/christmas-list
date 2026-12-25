@@ -37,7 +37,6 @@ const items = computed((): NavigationMenuItem[] => [
 
     <template #default="{ collapsed }">
       <SidebarYearSelect :collapsed />
-      <SidebarCurrencySelect :collapsed />
       <UNavigationMenu
         :items="items"
         :collapsed

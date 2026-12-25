@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 
-defineProps<{ collapsed: boolean }>()
-
 const { displayCurrency, setDisplayCurrency } = useDisplayCurrency()
 
 const items = computed((): DropdownMenuItem[] =>
@@ -18,17 +16,13 @@ const symbol = computed(() => currencySymbols[displayCurrency.value])
 </script>
 
 <template>
-  <UDropdownMenu :items="items" :content="{ align: 'start' }">
+  <UDropdownMenu :items="items" :content="{ align: 'end' }">
     <UButton
-      :label="collapsed ? undefined : `Show costs in ${symbol}`"
+      :label="symbol"
       :aria-label="`Display currency: ${symbol}`"
-      icon="i-lucide-coins"
-      :trailing-icon="collapsed ? undefined : 'i-lucide-chevron-down'"
+      trailing-icon="i-lucide-chevron-down"
       color="neutral"
-      variant="outline"
-      :square="collapsed"
-      :block="!collapsed"
-      :ui="{ trailingIcon: 'ms-auto' }"
+      variant="ghost"
     />
   </UDropdownMenu>
 </template>
