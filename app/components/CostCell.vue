@@ -2,10 +2,8 @@
 import type { WishCost } from '#shared/types/wish'
 import type { Currency } from '#shared/utils/cost'
 
-// Vue can't derive props from the row type, so they are spelled out.
 const props = defineProps<{
-  costMinor: number | null
-  costCurrency: Currency
+  cost: WishCost
   label: string
   save: (cost: WishCost) => Promise<void>
 }>()
@@ -13,68 +11,79 @@ const props = defineProps<{
 const asText = ({ costMinor, costCurrency }: WishCost) =>
   costMinor === null ? '' : formatCost(costMinor, costCurrency)
 
-/** The last Cost saved or being saved. */
-let latest: WishCost = {
-  costMinor: props.costMinor,
-  costCurrency: props.costCurrency
-}
-const draftText = ref(asText(latest))
-const draftCurrency = ref(latest.costCurrency)
+const savedCost = (): WishCost => ({
+  costMinor: props.cost.costMinor,
+  costCurrency: props.cost.costCurrency
+})
+
+let lastSubmitted = savedCost()
+const draftText = ref(asText(lastSubmitted))
+const draftCurrency = ref(lastSubmitted.costCurrency)
 const invalid = ref(false)
 
-const showLatest = () => {
-  draftText.value = asText(latest)
-  draftCurrency.value = latest.costCurrency
+const showLastSubmitted = () => {
+  draftText.value = asText(lastSubmitted)
+  draftCurrency.value = lastSubmitted.costCurrency
   invalid.value = false
 }
 
-watch(
-  () => [props.costMinor, props.costCurrency] as const,
-  ([costMinor, costCurrency]) => {
-    const isUnedited = draftText.value === asText(latest)
-    latest = { costMinor, costCurrency }
-    if (isUnedited) showLatest()
-  }
-)
-
 // Saves run one at a time, so the last one typed is the one that stays.
 let saving = Promise.resolve()
+let pendingSaves = 0
 
-const saveCost = (cost: WishCost) => {
+const adoptSavedCost = () => {
+  // While saves are queued, the saved Cost is older than what was typed.
+  if (pendingSaves) return
+
+  const isUnedited = draftText.value === asText(lastSubmitted)
+  lastSubmitted = savedCost()
+  if (isUnedited) showLastSubmitted()
+}
+
+watch(() => [props.cost.costMinor, props.cost.costCurrency], adoptSavedCost)
+
+const submit = (cost: WishCost) => {
   const isUnchanged =
-    cost.costMinor === latest.costMinor &&
-    cost.costCurrency === latest.costCurrency
-  latest = cost
-  showLatest()
+    cost.costMinor === lastSubmitted.costMinor &&
+    cost.costCurrency === lastSubmitted.costCurrency
+  lastSubmitted = cost
+  showLastSubmitted()
   if (isUnchanged) return
 
+  pendingSaves++
   saving = saving.then(async () => {
     try {
       await props.save(cost)
     } catch {
-      latest = {
-        costMinor: props.costMinor,
-        costCurrency: props.costCurrency
-      }
-      showLatest()
+      // The caller has already told the owner.
+    } finally {
+      await nextTick()
+      pendingSaves--
+      adoptSavedCost()
     }
   })
 }
 
 const saveText = () => {
   if (!draftText.value.trim())
-    return saveCost({ costMinor: null, costCurrency: draftCurrency.value })
+    return submit({ costMinor: null, costCurrency: draftCurrency.value })
 
   const cost = parseCost(draftText.value, draftCurrency.value)
-  if (cost) saveCost(cost)
+  if (cost) submit(cost)
   else invalid.value = true
 }
 
-const saveCurrency = (costCurrency: Currency) =>
-  saveCost({ costMinor: latest.costMinor, costCurrency })
+const saveCurrency = (costCurrency: Currency) => {
+  const rejectedText = invalid.value ? draftText.value : undefined
+  submit({ costMinor: lastSubmitted.costMinor, costCurrency })
+  if (rejectedText === undefined) return
+
+  draftText.value = rejectedText
+  invalid.value = true
+}
 
 const discardChanges = (event: KeyboardEvent) => {
-  showLatest()
+  showLastSubmitted()
   ;(event.target as HTMLInputElement).blur()
 }
 
@@ -114,7 +123,7 @@ const currencyOptions = currencies.map(currency => ({
       role="alert"
       class="px-3 pb-2 text-xs whitespace-normal text-error"
     >
-      Not saved. Enter an amount of 0 or more, like 45 or $45.50.
+      Not saved. Enter an amount from 0 to 9,999,999.99, like 45 or $45.50.
     </p>
   </div>
 </template>

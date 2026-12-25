@@ -75,8 +75,7 @@ const addWish = async (event: Event) => {
     >
       <CostCell
         v-if="field.key === 'cost'"
-        :cost-minor="row.original.costMinor"
-        :cost-currency="row.original.costCurrency"
+        :cost="row.original"
         :label="`${field.label} of ${row.original.item}`"
         :save="saveCost(row.original)"
       />

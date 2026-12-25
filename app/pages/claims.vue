@@ -13,18 +13,12 @@ const {
 const roleLabels = ({ claims }: ClaimedWish) =>
   claims.map(({ role }) => capitalize(role)).join(', ')
 
-// Only a Buyer who is splitting the Cost has a share to show.
-const myShare = ({
-  claims,
-  costMinor,
-  costCurrency,
-  buyerCount
-}: ClaimedWish) =>
-  costMinor !== null &&
-  buyerCount > 1 &&
-  claims.some(({ role }) => role === 'buyer')
-    ? `Your share ${formatCost(splitCost(costMinor, buyerCount), costCurrency)}`
-    : undefined
+const myShare = (wish: ClaimedWish) => {
+  if (!wish.claims.some(({ role }) => role === 'buyer')) return
+
+  const share = formatShare(wish, wish.buyerCount)
+  return share && `Your share ${share}`
+}
 
 const columns: TableColumn<ClaimedWish>[] = [
   { accessorKey: 'item', header: 'Wish' },
@@ -66,11 +60,7 @@ const columns: TableColumn<ClaimedWish>[] = [
           </template>
 
           <template #cost-cell="{ row }">
-            <WishCost
-              :cost-minor="row.original.costMinor"
-              :cost-currency="row.original.costCurrency"
-              :share="myShare(row.original)"
-            />
+            <CostDisplay :cost="row.original" :share="myShare(row.original)" />
           </template>
 
           <template #status-cell="{ row }">
