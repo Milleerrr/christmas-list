@@ -11,6 +11,7 @@ const original = computed(() =>
     : formatCost(props.cost.costMinor, props.cost.costCurrency)
 )
 const converted = computed(() => formatConverted(props.cost))
+const listedAs = computed(() => `Listed as ${original.value}`)
 </script>
 
 <template>
@@ -18,13 +19,13 @@ const converted = computed(() => formatConverted(props.cost))
   <UPopover v-if="converted" :content="{ side: 'top' }">
     <button
       type="button"
-      :title="`Listed as ${original}`"
+      :title="listedAs"
       class="block cursor-pointer underline decoration-dotted underline-offset-4"
     >
       {{ converted }}
     </button>
     <template #content>
-      <p class="px-3 py-2 text-sm">Listed as {{ original }}</p>
+      <p class="px-3 py-2 text-sm">{{ listedAs }}</p>
     </template>
   </UPopover>
   <span v-else-if="original" class="block whitespace-normal">

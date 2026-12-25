@@ -48,12 +48,11 @@ export function splitCost(costMinor: number, buyerCount: number): number {
 
 export function formatShare(
   { costMinor, costCurrency }: WishCost,
-  buyerCount: number,
-  format = formatCost
+  buyerCount: number
 ): string | undefined {
   if (costMinor === null || buyerCount < 2) return
 
-  return format(splitCost(costMinor, buyerCount), costCurrency)
+  return formatCost(splitCost(costMinor, buyerCount), costCurrency)
 }
 
 /** How much of each currency one pound buys. */
