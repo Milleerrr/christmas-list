@@ -122,7 +122,7 @@ const currencyOptions = currencies.map(currency => ({
       />
     </div>
     <p v-if="converted" class="px-3 pb-2 text-sm whitespace-normal text-muted">
-      {{ converted }}
+      ({{ converted }})
     </p>
     <p
       v-if="invalid"

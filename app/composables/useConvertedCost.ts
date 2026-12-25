@@ -21,17 +21,13 @@ export const useConvertedCost = () => {
       to,
       rates: rates.value
     })
-    // A no-break space, so a narrow column can't split the brackets.
-    return `(≈\u00a0${formatCost(converted, to)})`
+    // A no-break space, so a narrow column can't split the estimate.
+    return `≈\u00a0${formatCost(converted, to)}`
   }
 
-  const formatWithConverted = (costMinor: number, costCurrency: Currency) =>
-    [
-      formatCost(costMinor, costCurrency),
-      formatConverted({ costMinor, costCurrency })
-    ]
-      .filter(Boolean)
-      .join(' ')
+  const formatForViewer = (costMinor: number, costCurrency: Currency) =>
+    formatConverted({ costMinor, costCurrency }) ??
+    formatCost(costMinor, costCurrency)
 
-  return { formatConverted, formatWithConverted }
+  return { formatConverted, formatForViewer }
 }

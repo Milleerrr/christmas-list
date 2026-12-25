@@ -1,14 +1,34 @@
 <script setup lang="ts">
 import type { WishCost } from '#shared/types/wish'
 
-defineProps<{ cost: WishCost; share?: string }>()
+const props = defineProps<{ cost: WishCost; share?: string }>()
 
-const { formatWithConverted } = useConvertedCost()
+const { formatConverted } = useConvertedCost()
+
+const original = computed(() =>
+  props.cost.costMinor === null
+    ? undefined
+    : formatCost(props.cost.costMinor, props.cost.costCurrency)
+)
+const converted = computed(() => formatConverted(props.cost))
 </script>
 
 <template>
-  <span v-if="cost.costMinor !== null" class="block whitespace-normal">
-    {{ formatWithConverted(cost.costMinor, cost.costCurrency) }}
+  <!-- Opens above, so it doesn't cover the share underneath. -->
+  <UPopover v-if="converted" :content="{ side: 'top' }">
+    <button
+      type="button"
+      :title="`Listed as ${original}`"
+      class="block cursor-pointer underline decoration-dotted underline-offset-4"
+    >
+      {{ converted }}
+    </button>
+    <template #content>
+      <p class="px-3 py-2 text-sm">Listed as {{ original }}</p>
+    </template>
+  </UPopover>
+  <span v-else-if="original" class="block whitespace-normal">
+    {{ original }}
   </span>
   <span v-if="share" class="block text-xs whitespace-normal text-muted">
     {{ share }}
