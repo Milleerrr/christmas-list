@@ -117,7 +117,7 @@ describe('lists', () => {
       fields: {
         item: 'Running shoes',
         link: 'https://shop.example/shoes',
-        costMinor: 8000,
+        costInMinorUnits: 8000,
         costCurrency: 'GBP',
         notes: 'The wide fit'
       }

@@ -13,11 +13,11 @@ const estimatedCostText = computed(() =>
   formatEstimateInDisplayCurrency(props.cost)
 )
 
-const formatCostForInput = ({ costMinor, costCurrency }: WishCost) =>
-  costMinor === null ? '' : formatCost(costMinor, costCurrency)
+const formatCostForInput = ({ costInMinorUnits, costCurrency }: WishCost) =>
+  costInMinorUnits === null ? '' : formatCost(costInMinorUnits, costCurrency)
 
 const readSavedCost = (): WishCost => ({
-  costMinor: props.cost.costMinor,
+  costInMinorUnits: props.cost.costInMinorUnits,
   costCurrency: props.cost.costCurrency
 })
 
@@ -46,11 +46,14 @@ const syncWithSavedCost = () => {
   if (isInputUntouched) resetInputToLastSubmittedCost()
 }
 
-watch(() => [props.cost.costMinor, props.cost.costCurrency], syncWithSavedCost)
+watch(
+  () => [props.cost.costInMinorUnits, props.cost.costCurrency],
+  syncWithSavedCost
+)
 
 const queueCostSave = (cost: WishCost) => {
   const isSameAsLastSubmitted =
-    cost.costMinor === lastSubmittedCost.costMinor &&
+    cost.costInMinorUnits === lastSubmittedCost.costInMinorUnits &&
     cost.costCurrency === lastSubmittedCost.costCurrency
   lastSubmittedCost = cost
   resetInputToLastSubmittedCost()
@@ -73,7 +76,7 @@ const queueCostSave = (cost: WishCost) => {
 const saveTypedCost = () => {
   if (!typedCostText.value.trim())
     return queueCostSave({
-      costMinor: null,
+      costInMinorUnits: null,
       costCurrency: selectedCurrency.value
     })
 
@@ -86,7 +89,10 @@ const saveSelectedCurrency = (costCurrency: Currency) => {
   const rejectedText = isTypedCostRejected.value
     ? typedCostText.value
     : undefined
-  queueCostSave({ costMinor: lastSubmittedCost.costMinor, costCurrency })
+  queueCostSave({
+    costInMinorUnits: lastSubmittedCost.costInMinorUnits,
+    costCurrency
+  })
   if (rejectedText === undefined) return
 
   typedCostText.value = rejectedText

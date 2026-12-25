@@ -15,13 +15,13 @@ describe('parseCost', () => {
     ['€ 45.5', 4550, 'EUR'],
     ['£1,200.00', 120000, 'GBP'],
     ['0', 0, 'GBP']
-  ])('reads %j', (text, costMinor, costCurrency) => {
-    expect(parseCost(text)).toEqual({ costMinor, costCurrency })
+  ])('reads %j', (text, costInMinorUnits, costCurrency) => {
+    expect(parseCost(text)).toEqual({ costInMinorUnits, costCurrency })
   })
 
   test('an amount with no symbol keeps the given currency', () => {
     expect(parseCost('45', 'EUR')).toEqual({
-      costMinor: 4500,
+      costInMinorUnits: 4500,
       costCurrency: 'EUR'
     })
   })
@@ -52,11 +52,13 @@ test('splitCost rounds each share up to the next penny', () => {
 })
 
 test('formatCostPerBuyer gives a share only when a Cost is split', () => {
-  const cost = { costMinor: 10000, costCurrency: 'GBP' } as const
+  const cost = { costInMinorUnits: 10000, costCurrency: 'GBP' } as const
 
   expect(formatCostPerBuyer(cost, 3)).toBe('£33.34')
   expect(formatCostPerBuyer(cost, 1)).toBeUndefined()
-  expect(formatCostPerBuyer({ ...cost, costMinor: null }, 3)).toBeUndefined()
+  expect(
+    formatCostPerBuyer({ ...cost, costInMinorUnits: null }, 3)
+  ).toBeUndefined()
 })
 
 test.each([
@@ -65,7 +67,7 @@ test.each([
   [1000, 0.8333, 833]
 ])(
   'convertCost turns %i at a rate of %d into %i',
-  (costMinor, rate, result) => {
-    expect(convertCost({ costMinor, rate })).toBe(result)
+  (costInMinorUnits, rate, result) => {
+    expect(convertCost({ costInMinorUnits, rate })).toBe(result)
   }
 )

@@ -264,7 +264,7 @@ describe('claims', () => {
       {
         id: shoes.id,
         item: 'Shoes',
-        costMinor: null,
+        costInMinorUnits: null,
         costCurrency: 'GBP',
         status: null,
         buyerCount: 1,
@@ -342,7 +342,7 @@ describe('claims', () => {
     await wishes.edit({
       userId: ann.id,
       wishId: shoes.id,
-      changes: { item: 'Boots', costMinor: 8000, costCurrency: 'USD' }
+      changes: { item: 'Boots', costInMinorUnits: 8000, costCurrency: 'USD' }
     })
     await wishes.setStatus({
       actingUserId: bob.id,
@@ -352,7 +352,7 @@ describe('claims', () => {
     await expect(bobsClaimedWishes()).resolves.toMatchObject([
       {
         item: 'Boots',
-        costMinor: 8000,
+        costInMinorUnits: 8000,
         costCurrency: 'USD',
         status: 'purchased'
       }

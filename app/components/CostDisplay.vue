@@ -6,9 +6,9 @@ const props = defineProps<{ cost: WishCost; buyerShareText?: string }>()
 const { formatEstimateInDisplayCurrency } = useCostInDisplayCurrency()
 
 const originalCostText = computed(() =>
-  props.cost.costMinor === null
+  props.cost.costInMinorUnits === null
     ? undefined
-    : formatCost(props.cost.costMinor, props.cost.costCurrency)
+    : formatCost(props.cost.costInMinorUnits, props.cost.costCurrency)
 )
 const estimatedCostText = computed(() =>
   formatEstimateInDisplayCurrency(props.cost)

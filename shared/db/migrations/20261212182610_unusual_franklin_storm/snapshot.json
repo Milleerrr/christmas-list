@@ -466,7 +466,7 @@
     },
     {
       "table": "wish",
-      "name": "cost_minor",
+      "name": "cost_in_minor_units",
       "type": "integer",
       "notNull": false,
       "autoincrement": false,

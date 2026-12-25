@@ -4,14 +4,20 @@ export const useCostInDisplayCurrency = () => {
   const { displayCurrency } = useDisplayCurrency()
   const getLoadedExchangeRate = useExchangeRates()
 
-  const convertToDisplayCurrency = ({ costMinor, costCurrency }: WishCost) => {
+  const convertToDisplayCurrency = ({
+    costInMinorUnits,
+    costCurrency
+  }: WishCost) => {
     const to = displayCurrency.value
-    if (costMinor === null || costCurrency === to) return
+    if (costInMinorUnits === null || costCurrency === to) return
 
     const rate = getLoadedExchangeRate(costCurrency, to)
     if (rate === undefined) return
 
-    return { costMinor: convertCost({ costMinor, rate }), costCurrency: to }
+    return {
+      costInMinorUnits: convertCost({ costInMinorUnits, rate }),
+      costCurrency: to
+    }
   }
 
   const markAsEstimate = (amount: string) => `≈ ${amount}`
@@ -20,7 +26,9 @@ export const useCostInDisplayCurrency = () => {
     const estimate = convertToDisplayCurrency(cost)
     return (
       estimate &&
-      markAsEstimate(formatCost(estimate.costMinor, estimate.costCurrency))
+      markAsEstimate(
+        formatCost(estimate.costInMinorUnits, estimate.costCurrency)
+      )
     )
   }
 
