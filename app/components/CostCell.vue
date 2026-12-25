@@ -8,82 +8,88 @@ const props = defineProps<{
   save: (cost: WishCost) => Promise<void>
 }>()
 
-const asText = ({ costMinor, costCurrency }: WishCost) =>
+const formatCostForInput = ({ costMinor, costCurrency }: WishCost) =>
   costMinor === null ? '' : formatCost(costMinor, costCurrency)
 
-const savedCost = (): WishCost => ({
+const readSavedCost = (): WishCost => ({
   costMinor: props.cost.costMinor,
   costCurrency: props.cost.costCurrency
 })
 
-let lastSubmitted = savedCost()
-const draftText = ref(asText(lastSubmitted))
-const draftCurrency = ref(lastSubmitted.costCurrency)
-const invalid = ref(false)
+let lastSubmittedCost = readSavedCost()
+const typedCostText = ref(formatCostForInput(lastSubmittedCost))
+const selectedCurrency = ref(lastSubmittedCost.costCurrency)
+const isTypedCostRejected = ref(false)
 
-const showLastSubmitted = () => {
-  draftText.value = asText(lastSubmitted)
-  draftCurrency.value = lastSubmitted.costCurrency
-  invalid.value = false
+const resetInputToLastSubmittedCost = () => {
+  typedCostText.value = formatCostForInput(lastSubmittedCost)
+  selectedCurrency.value = lastSubmittedCost.costCurrency
+  isTypedCostRejected.value = false
 }
 
 // Saves run one at a time, so the last one typed is the one that stays.
-let saving = Promise.resolve()
-let pendingSaves = 0
+let saveQueue = Promise.resolve()
+let queuedSaveCount = 0
 
-const adoptSavedCost = () => {
+const syncWithSavedCost = () => {
   // While saves are queued, the saved Cost is older than what was typed.
-  if (pendingSaves) return
+  if (queuedSaveCount) return
 
-  const isUnedited = draftText.value === asText(lastSubmitted)
-  lastSubmitted = savedCost()
-  if (isUnedited) showLastSubmitted()
+  const isInputUntouched =
+    typedCostText.value === formatCostForInput(lastSubmittedCost)
+  lastSubmittedCost = readSavedCost()
+  if (isInputUntouched) resetInputToLastSubmittedCost()
 }
 
-watch(() => [props.cost.costMinor, props.cost.costCurrency], adoptSavedCost)
+watch(() => [props.cost.costMinor, props.cost.costCurrency], syncWithSavedCost)
 
-const submit = (cost: WishCost) => {
-  const isUnchanged =
-    cost.costMinor === lastSubmitted.costMinor &&
-    cost.costCurrency === lastSubmitted.costCurrency
-  lastSubmitted = cost
-  showLastSubmitted()
-  if (isUnchanged) return
+const queueCostSave = (cost: WishCost) => {
+  const isSameAsLastSubmitted =
+    cost.costMinor === lastSubmittedCost.costMinor &&
+    cost.costCurrency === lastSubmittedCost.costCurrency
+  lastSubmittedCost = cost
+  resetInputToLastSubmittedCost()
+  if (isSameAsLastSubmitted) return
 
-  pendingSaves++
-  saving = saving.then(async () => {
+  queuedSaveCount++
+  saveQueue = saveQueue.then(async () => {
     try {
       await props.save(cost)
     } catch {
       // The caller has already told the owner.
     } finally {
       await nextTick()
-      pendingSaves--
-      adoptSavedCost()
+      queuedSaveCount--
+      syncWithSavedCost()
     }
   })
 }
 
-const saveText = () => {
-  if (!draftText.value.trim())
-    return submit({ costMinor: null, costCurrency: draftCurrency.value })
+const saveTypedCost = () => {
+  if (!typedCostText.value.trim())
+    return queueCostSave({
+      costMinor: null,
+      costCurrency: selectedCurrency.value
+    })
 
-  const cost = parseCost(draftText.value, draftCurrency.value)
-  if (cost) submit(cost)
-  else invalid.value = true
+  const cost = parseCost(typedCostText.value, selectedCurrency.value)
+  if (cost) queueCostSave(cost)
+  else isTypedCostRejected.value = true
 }
 
-const saveCurrency = (costCurrency: Currency) => {
-  const rejectedText = invalid.value ? draftText.value : undefined
-  submit({ costMinor: lastSubmitted.costMinor, costCurrency })
+const saveSelectedCurrency = (costCurrency: Currency) => {
+  const rejectedText = isTypedCostRejected.value
+    ? typedCostText.value
+    : undefined
+  queueCostSave({ costMinor: lastSubmittedCost.costMinor, costCurrency })
   if (rejectedText === undefined) return
 
-  draftText.value = rejectedText
-  invalid.value = true
+  typedCostText.value = rejectedText
+  isTypedCostRejected.value = true
 }
 
-const discardChanges = (event: KeyboardEvent) => {
-  showLastSubmitted()
+const discardTypedCost = (event: KeyboardEvent) => {
+  resetInputToLastSubmittedCost()
   ;(event.target as HTMLInputElement).blur()
 }
 
@@ -97,29 +103,29 @@ const currencyOptions = currencies.map(currency => ({
   <div class="min-w-36">
     <div class="flex w-full items-center">
       <input
-        v-model="draftText"
+        v-model="typedCostText"
         type="text"
         inputmode="decimal"
         :aria-label="label"
-        :aria-invalid="invalid"
+        :aria-invalid="isTypedCostRejected"
         class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none"
-        @input="invalid = false"
-        @blur="saveText"
+        @input="isTypedCostRejected = false"
+        @blur="saveTypedCost"
         @keydown.enter="($event.target as HTMLInputElement).blur()"
-        @keydown.escape="discardChanges"
+        @keydown.escape="discardTypedCost"
       />
       <USelect
-        :model-value="draftCurrency"
+        :model-value="selectedCurrency"
         :items="currencyOptions"
         :aria-label="`Currency of ${label}`"
         variant="none"
         size="sm"
         class="me-1 w-14 shrink-0"
-        @update:model-value="saveCurrency"
+        @update:model-value="saveSelectedCurrency"
       />
     </div>
     <p
-      v-if="invalid"
+      v-if="isTypedCostRejected"
       role="alert"
       class="px-3 pb-2 text-xs whitespace-normal text-error"
     >

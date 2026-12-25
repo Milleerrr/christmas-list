@@ -54,8 +54,8 @@ const columns: TableColumn<WishWithClaims>[] = [
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
 
-const shareEach = (wish: WishWithClaims) => {
-  const share = formatShare(wish, wish.buyer.length)
+const describeCostPerBuyer = (wish: WishWithClaims) => {
+  const share = formatCostPerBuyer(wish, wish.buyer.length)
   return share && `${share} each`
 }
 
@@ -185,7 +185,7 @@ const setSaveStatus = (wish: WishWithClaims) => {
         <CostDisplay
           v-if="field.key === 'cost'"
           :cost="row.original"
-          :share="shareEach(row.original)"
+          :buyer-share-text="describeCostPerBuyer(row.original)"
         />
         <WishFieldCell
           v-else
