@@ -19,7 +19,6 @@ export const useExchangeRates = () => {
     }
   }
 
-  // Returns nothing until the rate arrives, then everything using it updates.
   return (from: Currency, to: Currency): number | undefined => {
     const pair = `${from}-${to}`
     const rate = rates.value[pair]
