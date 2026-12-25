@@ -13,7 +13,6 @@ const responseSchema = z
   )
   .pipe(z.object({ USD: z.number(), EUR: z.number() }))
 
-/** Today's rates from Frankfurter. */
 export async function fetchExchangeRates(): Promise<ExchangeRates> {
   try {
     const response = await fetch(ratesUrl, {

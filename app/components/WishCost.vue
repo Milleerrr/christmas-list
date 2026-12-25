@@ -5,27 +5,19 @@ import type { Currency } from '#shared/utils/cost'
 defineProps<{
   costMinor: number | null
   costCurrency: Currency
-  share?: { costMinor: number; before?: string; after?: string }
+  share?: { costMinor: number; holder: 'viewer' | 'each' }
 }>()
-
-const convertedText = useConvertedCost()
 </script>
 
 <template>
   <div class="whitespace-normal">
     <span v-if="costMinor !== null" class="block">
-      {{ formatCost(costMinor, costCurrency) }}
-      <span class="inline-block">
-        {{ convertedText(costMinor, costCurrency) }}
-      </span>
+      <CostAmount :cost-minor :cost-currency />
     </span>
     <span v-if="share" class="block text-xs text-muted">
-      {{ share.before }}
-      {{ formatCost(share.costMinor, costCurrency) }}
-      <span class="inline-block">
-        {{ convertedText(share.costMinor, costCurrency) }}
-      </span>
-      {{ share.after }}
+      <template v-if="share.holder === 'viewer'">Your share</template>
+      <CostAmount :cost-minor="share.costMinor" :cost-currency />
+      <template v-if="share.holder === 'each'">each</template>
     </span>
   </div>
 </template>

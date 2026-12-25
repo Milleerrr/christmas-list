@@ -56,7 +56,7 @@ const columns: TableColumn<WishWithClaims>[] = [
 
 const shareEach = ({ costMinor, buyer }: WishWithClaims) =>
   costMinor !== null && buyer.length > 1
-    ? { costMinor: splitCost(costMinor, buyer.length), after: 'each' }
+    ? { costMinor: splitCost(costMinor, buyer.length), holder: 'each' as const }
     : undefined
 
 const rowSelection = ref<Record<string, boolean>>({})

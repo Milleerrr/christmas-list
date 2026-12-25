@@ -18,7 +18,7 @@ const myShare = ({ claims, costMinor, buyerCount }: ClaimedWish) =>
   costMinor !== null &&
   buyerCount > 1 &&
   claims.some(({ role }) => role === 'buyer')
-    ? { costMinor: splitCost(costMinor, buyerCount), before: 'Your share' }
+    ? { costMinor: splitCost(costMinor, buyerCount), holder: 'viewer' as const }
     : undefined
 
 const columns: TableColumn<ClaimedWish>[] = [

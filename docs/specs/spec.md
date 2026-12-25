@@ -70,7 +70,7 @@ A signed-in website where each person may keep one list per Christmas year. Anyo
 55. As a list owner, I want no claimer or status columns or filters on my own list, so that the filter options cannot reveal who has claimed what.
 56. As a list owner, I want to type a cost and have it formatted as money in £, $ or €, so that I do not have to add the currency symbol myself.
 57. As a buyer splitting a wish, I want to see my share, so that I know what I owe.
-58. As a signed-in user, I want to see every cost and share in one currency I choose, so that I can compare prices on a list that mixes £, $ and €.
+58. As a signed-in user, I want to see every cost and share in one currency I choose, so that I can compare costs on a list that mixes £, $ and €.
 
 ## Implementation Decisions
 

@@ -54,7 +54,7 @@ export function splitCost(costMinor: number, buyerCount: number): number {
 /** How much of each currency one pound buys. */
 export type ExchangeRates = Record<Currency, number>
 
-/** A Cost in another currency, to the nearest penny. Only ever for display. */
+/** Only ever for display. */
 export function convertCost({
   costMinor,
   from,

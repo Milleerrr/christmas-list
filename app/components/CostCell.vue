@@ -10,7 +10,8 @@ const props = defineProps<{
   save: (cost: WishCost) => Promise<void>
 }>()
 
-const convertedText = useConvertedCost()
+const formatConverted = useConvertedCost()
+const converted = computed(() => formatConverted(props))
 
 const asText = ({ costMinor, costCurrency }: WishCost) =>
   costMinor === null ? '' : formatCost(costMinor, costCurrency)
@@ -111,11 +112,8 @@ const currencyOptions = currencies.map(currency => ({
         @update:model-value="saveCurrency"
       />
     </div>
-    <p
-      v-if="costMinor !== null && convertedText(costMinor, costCurrency)"
-      class="px-3 pb-2 text-sm whitespace-normal text-muted"
-    >
-      {{ convertedText(costMinor, costCurrency) }}
+    <p v-if="converted" class="px-3 pb-2 text-sm whitespace-normal text-muted">
+      {{ converted }}
     </p>
     <p
       v-if="invalid"

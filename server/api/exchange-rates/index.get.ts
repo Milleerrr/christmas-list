@@ -2,7 +2,8 @@
 const getCachedExchangeRates = defineCachedFunction(fetchExchangeRates, {
   name: 'exchange-rates',
   getKey: () => 'latest',
-  maxAge: 60 * 60 * 24
+  maxAge: 60 * 60 * 24,
+  swr: false
 })
 
 export default defineEventHandler(() => getCachedExchangeRates())
