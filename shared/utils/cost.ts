@@ -10,47 +10,53 @@ export const currencySymbols: Record<Currency, string> = {
   EUR: '€'
 }
 
-export const maxCostMinor = 999_999_999
+export const maxCostInMinorUnits = 999_999_999
 
 const typedAmountPattern = /^([£$€])?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?$/
 
 export function parseCost(
   text: string,
   currencyIfNoSymbol: Currency = 'GBP'
-): { costMinor: number; costCurrency: Currency } | undefined {
+): { costInMinorUnits: number; costCurrency: Currency } | undefined {
   const match = typedAmountPattern.exec(text.trim())
   if (!match) return
 
   const [, symbol, whole, decimals = ''] = match
-  const costMinor = Math.round(
+  const costInMinorUnits = Math.round(
     Number(whole!.replaceAll(',', '') + decimals) * 100
   )
-  if (costMinor > maxCostMinor) return
+  if (costInMinorUnits > maxCostInMinorUnits) return
 
   const costCurrency =
     currencies.find(currency => currencySymbols[currency] === symbol) ??
     currencyIfNoSymbol
 
-  return { costMinor, costCurrency }
+  return { costInMinorUnits, costCurrency }
 }
 
-export function formatCost(costMinor: number, currency: Currency): string {
+export function formatCost(
+  costInMinorUnits: number,
+  currency: Currency
+): string {
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency,
     currencyDisplay: 'narrowSymbol'
-  }).format(costMinor / 100)
+  }).format(costInMinorUnits / 100)
 }
 
-export function splitCost(costMinor: number, buyerCount: number): number {
-  return Math.ceil(costMinor / buyerCount)
+export function splitCost(
+  costInMinorUnits: number,
+  buyerCount: number
+): number {
+  return Math.ceil(costInMinorUnits / buyerCount)
 }
 
 export function formatCostPerBuyer(
-  { costMinor, costCurrency }: WishCost,
+  { costInMinorUnits, costCurrency }: WishCost,
   buyerCount: number
 ): string | undefined {
-  if (costMinor === null || buyerCount < 2) return
+  if (costInMinorUnits === null || buyerCount < 2) return
 
-  return formatCost(splitCost(costMinor, buyerCount), costCurrency)
+  return formatCost(splitCost(costInMinorUnits, buyerCount), costCurrency)
 }

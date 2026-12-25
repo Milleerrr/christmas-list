@@ -16,7 +16,7 @@ export const wish = sqliteTable(
     position: integer('position').notNull(),
     item: text('item').notNull(),
     link: text('link'),
-    costMinor: integer('cost_minor'),
+    costInMinorUnits: integer('cost_in_minor_units'),
     costCurrency: text('cost_currency', { enum: currencies })
       .default('GBP')
       .notNull(),

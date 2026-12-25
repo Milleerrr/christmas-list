@@ -60,7 +60,7 @@ CREATE TABLE `wish` (
 	`position` integer NOT NULL,
 	`item` text NOT NULL,
 	`link` text,
-	`cost_minor` integer,
+	`cost_in_minor_units` integer,
 	`cost_currency` text DEFAULT 'GBP' NOT NULL,
 	`notes` text,
 	`status` text,

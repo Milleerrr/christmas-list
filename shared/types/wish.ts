@@ -7,7 +7,7 @@ import type {
 import type { Claimers } from './claim'
 
 export type WishFieldName = 'item' | 'link' | 'notes'
-export type WishCost = Pick<SelectWish, 'costMinor' | 'costCurrency'>
+export type WishCost = Pick<SelectWish, 'costInMinorUnits' | 'costCurrency'>
 export type Wish = Pick<SelectWish, 'id' | WishFieldName> & WishCost
 export type WishFields = Omit<Wish, 'id'>
 

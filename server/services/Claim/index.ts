@@ -88,7 +88,7 @@ export class ClaimService extends Service {
       columns: {
         id: true,
         item: true,
-        costMinor: true,
+        costInMinorUnits: true,
         costCurrency: true,
         status: true
       },

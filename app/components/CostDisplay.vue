@@ -5,8 +5,8 @@ defineProps<{ cost: WishCost; buyerShareText?: string }>()
 </script>
 
 <template>
-  <span v-if="cost.costMinor !== null" class="block">
-    {{ formatCost(cost.costMinor, cost.costCurrency) }}
+  <span v-if="cost.costInMinorUnits !== null" class="block">
+    {{ formatCost(cost.costInMinorUnits, cost.costCurrency) }}
   </span>
   <span v-if="buyerShareText" class="block text-xs text-muted">{{
     buyerShareText
