@@ -6,7 +6,7 @@ export default defineAppConfig({
     },
     table: {
       slots: {
-        root: 'rounded-lg border border-default',
+        root: 'rounded-lg border border-default bg-default',
         base: 'w-full table-fixed border-collapse',
         thead: 'bg-elevated/50',
         separator: 'hidden',
