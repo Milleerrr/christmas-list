@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-const items: NavigationMenuItem[] = [
+const year = useSelectedChristmasYear()
+
+const items = computed((): NavigationMenuItem[] => [
   {
     label: 'Lists',
     icon: 'i-lucide-list',
-    to: '/'
+    to: { path: '/', query: { year: year.value } }
+  },
+  {
+    label: "You're getting",
+    icon: 'i-lucide-gift',
+    to: { path: '/claims', query: { year: year.value } }
   }
-]
+])
 </script>
 
 <template>
@@ -29,6 +36,7 @@ const items: NavigationMenuItem[] = [
     </template>
 
     <template #default="{ collapsed }">
+      <SidebarYearSelect :collapsed />
       <UNavigationMenu
         :items="items"
         :collapsed

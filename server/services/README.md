@@ -26,6 +26,22 @@ Business logic lives here, one folder per domain concept (`User/`, later `List/`
 
 6. **Frontend** calls the route with `useApi('/api/<resource>')` or `useNuxtApp().$api`, never plain `useFetch` or `$fetch`: they show the sign-in page when the session has ended (`app/plugins/api.ts`). Nitro infers the response type from the route, so a page needs no type import. Import the shared type only to name it, for example in a component's props.
 
+## Endpoints for one Christmas year
+
+The year is always the `year` in the request's query, for every method. A new endpoint needs two things:
+
+1. **Route**: `const year = await getChristmasYear(event)`. It returns a year that is ready to use, or refuses the request with a 400 if the year is not a number or not available.
+2. **Frontend**: pass the selected year in the query. `useApi` fetches again when it changes.
+
+   ```ts
+   const year = useSelectedChristmasYear()
+   const { data } = await useApi('/api/<resource>', { query: { year } })
+   ```
+
+   With `$api`, pass `query: { year: year.value }`.
+
+Routes that take an id (a list, a wish) don't need the year.
+
 ## Types
 
 There are two kinds, and the second is built from the first:

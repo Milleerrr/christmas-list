@@ -19,6 +19,16 @@ const { data: eligibleClaimers } = await useApi(
   () => `/api/lists/${id.value}/people`
 )
 
+const selectedYear = useSelectedChristmasYear()
+onMounted(async () => {
+  if (!list.value || list.value.year === selectedYear.value) return
+
+  await navigateTo(
+    { path: route.path, query: { ...route.query, year: list.value.year } },
+    { replace: true }
+  )
+})
+
 const editWish = async ({
   wish,
   changes

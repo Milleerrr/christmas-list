@@ -237,4 +237,90 @@ describe('claims', () => {
       gifter: []
     })
   })
+
+  test('a user only gets the wishes they claimed themselves, with their own roles', async () => {
+    const { claims, wishes, list, shoes } = await annWithAWish()
+    const scarf = await wishes.add({
+      userId: ann.id,
+      listId: list.id,
+      fields: { item: 'Scarf' }
+    })
+    await claims.add({
+      actingUserId: bob.id,
+      wishIds: [shoes.id],
+      claimerId: bob.id,
+      role: 'buyer'
+    })
+    await claims.add({
+      actingUserId: cat.id,
+      wishIds: [shoes.id, scarf.id],
+      claimerId: cat.id,
+      role: 'gifter'
+    })
+
+    await expect(
+      claims.getClaimedWishesForYear({ userId: bob.id, year: 2026 })
+    ).resolves.toEqual([
+      {
+        id: shoes.id,
+        item: 'Shoes',
+        cost: null,
+        status: null,
+        claims: [{ role: 'buyer' }],
+        list: { id: list.id, owner: { name: 'Ann' } }
+      }
+    ])
+  })
+
+  test('claimed wishes are only those on lists for the given year', async () => {
+    const { claims, lists, wishes, shoes } = await annWithAWish()
+    const nextList = await lists.create({ ownerId: ann.id, year: 2027 })
+    const hat = await wishes.add({
+      userId: ann.id,
+      listId: nextList.id,
+      fields: { item: 'Hat' }
+    })
+    await claims.add({
+      actingUserId: bob.id,
+      wishIds: [shoes.id, hat.id],
+      claimerId: bob.id,
+      role: 'buyer'
+    })
+
+    await expect(
+      claims.getClaimedWishesForYear({ userId: bob.id, year: 2026 })
+    ).resolves.toMatchObject([{ id: shoes.id }])
+    await expect(
+      claims.getClaimedWishesForYear({ userId: bob.id, year: 2027 })
+    ).resolves.toMatchObject([{ id: hat.id }])
+  })
+
+  test('claimed wishes reflect changes to the wish, and drop it once the claimer is removed', async () => {
+    const { claims, wishes, shoes } = await annWithAWish()
+    const bobsClaim = {
+      actingUserId: bob.id,
+      claimerId: bob.id,
+      role: 'buyer'
+    } as const
+    const bobsClaimedWishes = () =>
+      claims.getClaimedWishesForYear({ userId: bob.id, year: 2026 })
+    await claims.add({ ...bobsClaim, wishIds: [shoes.id] })
+
+    await wishes.edit({
+      userId: ann.id,
+      wishId: shoes.id,
+      changes: { item: 'Boots', cost: '£80' }
+    })
+    await wishes.setStatus({
+      actingUserId: bob.id,
+      wishId: shoes.id,
+      status: 'purchased'
+    })
+    await expect(bobsClaimedWishes()).resolves.toMatchObject([
+      { item: 'Boots', cost: '£80', status: 'purchased' }
+    ])
+
+    await claims.remove({ ...bobsClaim, wishId: shoes.id })
+    await expect(bobsClaimedWishes()).resolves.toEqual([])
+  })
 })

@@ -9,4 +9,7 @@ export function getCurrentAndNextChristmasYears(now = new Date()): number[] {
   return [current, current + 1]
 }
 
-export const christmasYearSchema = z.coerce.number().int().min(2000).max(2100)
+export const christmasYearSchema = z
+  .string()
+  .regex(/^\d{4}$/, 'The year must be a number')
+  .transform(Number)

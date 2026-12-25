@@ -1,28 +1,8 @@
 <script setup lang="ts">
-import {
-  christmasYearSchema,
-  currentChristmasYear
-} from '#shared/utils/christmas-year'
-
-const route = useRoute()
 const showApiErrorToast = useApiErrorToast()
 const { $api } = useNuxtApp()
 
-const currentYear = useState('current-christmas-year', () =>
-  currentChristmasYear()
-)
-
-const year = computed<number>({
-  get: () => {
-    const parsed = christmasYearSchema.safeParse(route.query.year)
-    return parsed.success ? parsed.data : currentYear.value
-  },
-  set: value => {
-    void navigateTo({ query: { ...route.query, year: value } })
-  }
-})
-
-const { data: years, refresh: refreshYears } = await useApi('/api/years')
+const year = useSelectedChristmasYear()
 const {
   data: listSummaries,
   status: listsStatus,
@@ -30,13 +10,6 @@ const {
   refresh: refreshLists
 } = await useApi('/api/lists', { query: { year } })
 const areListsLoaded = computed(() => listsStatus.value === 'success')
-
-const yearItems = computed(() => {
-  const offered = new Set([...(years.value ?? []), year.value])
-  return [...offered]
-    .sort((a, b) => a - b)
-    .map(value => ({ label: String(value), value }))
-})
 
 const myList = computed(() =>
   listSummaries.value?.find(listSummary => listSummary.mine)
@@ -73,8 +46,8 @@ const creating = ref(false)
 async function createList() {
   creating.value = true
   try {
-    await $api('/api/lists', { method: 'POST', body: { year: year.value } })
-    await Promise.all([refreshLists(), refreshYears()])
+    await $api('/api/lists', { method: 'POST', query: { year: year.value } })
+    await refreshLists()
   } catch (error) {
     showApiErrorToast({ title: 'Could not create your list', error })
   } finally {
@@ -86,14 +59,7 @@ async function createList() {
 <template>
   <UMain>
     <UContainer class="py-10">
-      <PageHeader title="Christmas lists">
-        <USelect
-          v-model="year"
-          :items="yearItems"
-          aria-label="Christmas year"
-          class="w-28"
-        />
-      </PageHeader>
+      <PageHeader title="Christmas lists" />
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
@@ -130,7 +96,7 @@ async function createList() {
       <ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
         <li v-for="listSummary in listSummaries" :key="listSummary.id">
           <NuxtLink
-            :to="`/lists/${listSummary.id}`"
+            :to="{ path: `/lists/${listSummary.id}`, query: { year } }"
             class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
           >
             <UCard
