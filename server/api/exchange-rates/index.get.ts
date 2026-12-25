@@ -1,0 +1,8 @@
+// Rates move slowly and these are only estimates, so one fetch a day will do.
+const getCachedExchangeRates = defineCachedFunction(fetchExchangeRates, {
+  name: 'exchange-rates',
+  getKey: () => 'latest',
+  maxAge: 60 * 60 * 24
+})
+
+export default defineEventHandler(() => getCachedExchangeRates())

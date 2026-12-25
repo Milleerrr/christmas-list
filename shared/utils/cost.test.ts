@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatCost, parseCost, splitCost } from './cost'
+import { convertCost, formatCost, parseCost, splitCost } from './cost'
 
 describe('parseCost', () => {
   test.each([
@@ -43,4 +43,18 @@ test('formatCost writes each currency with its symbol and two decimals', () => {
 test('splitCost rounds each share up to the next penny', () => {
   expect(splitCost(6000, 2)).toBe(3000)
   expect(splitCost(10000, 3)).toBe(3334)
+})
+
+describe('convertCost', () => {
+  const rates = { GBP: 1, USD: 1.25, EUR: 1.2 }
+
+  test.each([
+    [6000, 'USD', 'GBP', 4800],
+    [6000, 'GBP', 'USD', 7500],
+    [6000, 'EUR', 'USD', 6250],
+    [1000, 'EUR', 'GBP', 833],
+    [6000, 'EUR', 'EUR', 6000]
+  ] as const)('converts %i %s to %s', (costMinor, from, to, converted) => {
+    expect(convertCost({ costMinor, from, to, rates })).toBe(converted)
+  })
 })

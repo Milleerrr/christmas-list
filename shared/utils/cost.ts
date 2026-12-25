@@ -50,3 +50,21 @@ export function formatCost(costMinor: number, currency: Currency): string {
 export function splitCost(costMinor: number, buyerCount: number): number {
   return Math.ceil(costMinor / buyerCount)
 }
+
+/** How much of each currency one pound buys. */
+export type ExchangeRates = Record<Currency, number>
+
+/** A Cost in another currency, to the nearest penny. Only ever for display. */
+export function convertCost({
+  costMinor,
+  from,
+  to,
+  rates
+}: {
+  costMinor: number
+  from: Currency
+  to: Currency
+  rates: ExchangeRates
+}): number {
+  return Math.round((costMinor * rates[to]) / rates[from])
+}

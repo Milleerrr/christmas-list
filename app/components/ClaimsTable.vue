@@ -54,9 +54,9 @@ const columns: TableColumn<WishWithClaims>[] = [
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
 
-const shareEach = ({ costMinor, costCurrency, buyer }: WishWithClaims) =>
+const shareEach = ({ costMinor, buyer }: WishWithClaims) =>
   costMinor !== null && buyer.length > 1
-    ? `${formatCost(splitCost(costMinor, buyer.length), costCurrency)} each`
+    ? { costMinor: splitCost(costMinor, buyer.length), after: 'each' }
     : undefined
 
 const rowSelection = ref<Record<string, boolean>>({})

@@ -14,16 +14,11 @@ const roleLabels = ({ claims }: ClaimedWish) =>
   claims.map(({ role }) => capitalize(role)).join(', ')
 
 // Only a Buyer who is splitting the Cost has a share to show.
-const myShare = ({
-  claims,
-  costMinor,
-  costCurrency,
-  buyerCount
-}: ClaimedWish) =>
+const myShare = ({ claims, costMinor, buyerCount }: ClaimedWish) =>
   costMinor !== null &&
   buyerCount > 1 &&
   claims.some(({ role }) => role === 'buyer')
-    ? `Your share ${formatCost(splitCost(costMinor, buyerCount), costCurrency)}`
+    ? { costMinor: splitCost(costMinor, buyerCount), before: 'Your share' }
     : undefined
 
 const columns: TableColumn<ClaimedWish>[] = [

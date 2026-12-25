@@ -32,6 +32,9 @@ _Avoid_: item, gift, present
 The price a **List owner** expects a **Wish** to be, as an amount in £, $ or €. Optional.
 _Avoid_: price, value, budget
 
+**Display currency**:
+The currency a **User** chooses to compare **Cost**s in. A converted amount is an estimate shown beside the **Cost**, never saved.
+
 **Share**:
 What each **Buyer** owes when several are splitting a **Cost**, rounded up to the next penny. Never shown to the **List owner**.
 _Avoid_: portion, contribution
