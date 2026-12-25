@@ -4,9 +4,9 @@ import type { ExchangeRate } from '#shared/types/currency'
 import type { Currency } from '#shared/utils/cost'
 import { Service } from '../Service'
 
-const ratesUrl = 'https://api.frankfurter.dev/v2/rate'
+const frankfurterRateUrl = 'https://api.frankfurter.dev/v2/rate'
 
-const responseSchema = z.object({ rate: z.number().positive() })
+const frankfurterResponseSchema = z.object({ rate: z.number().positive() })
 
 export class CurrencyService extends Service {
   async getExchangeRate({
@@ -17,12 +17,12 @@ export class CurrencyService extends Service {
     to: Currency
   }): Promise<ExchangeRate> {
     try {
-      const response = await fetch(`${ratesUrl}/${from}/${to}`, {
+      const response = await fetch(`${frankfurterRateUrl}/${from}/${to}`, {
         signal: AbortSignal.timeout(5000)
       })
       if (!response.ok) throw new Error(`Frankfurter said ${response.status}`)
 
-      return responseSchema.parse(await response.json())
+      return frankfurterResponseSchema.parse(await response.json())
     } catch (cause) {
       throw createError({
         status: 502,

@@ -13,12 +13,12 @@ const {
 const roleLabels = ({ claims }: ClaimedWish) =>
   claims.map(({ role }) => capitalize(role)).join(', ')
 
-const { formatShareInDisplayCurrency } = useConvertedCost()
+const { formatCostPerBuyerInDisplayCurrency } = useCostInDisplayCurrency()
 
-const myShare = (wish: ClaimedWish) => {
+const describeMyShareOfCost = (wish: ClaimedWish) => {
   if (!wish.claims.some(({ role }) => role === 'buyer')) return
 
-  const share = formatShareInDisplayCurrency(wish, wish.buyerCount)
+  const share = formatCostPerBuyerInDisplayCurrency(wish, wish.buyerCount)
   return share && `Your share ${share}`
 }
 
@@ -62,7 +62,10 @@ const columns: TableColumn<ClaimedWish>[] = [
           </template>
 
           <template #cost-cell="{ row }">
-            <CostDisplay :cost="row.original" :share="myShare(row.original)" />
+            <CostDisplay
+              :cost="row.original"
+              :buyer-share-text="describeMyShareOfCost(row.original)"
+            />
           </template>
 
           <template #status-cell="{ row }">

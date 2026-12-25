@@ -12,13 +12,13 @@ export const currencySymbols: Record<Currency, string> = {
 
 export const maxCostMinor = 999_999_999
 
-const amountPattern = /^([£$€])?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?$/
+const typedAmountPattern = /^([£$€])?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?$/
 
 export function parseCost(
   text: string,
-  currencyWithoutSymbol: Currency = 'GBP'
+  currencyIfNoSymbol: Currency = 'GBP'
 ): { costMinor: number; costCurrency: Currency } | undefined {
-  const match = amountPattern.exec(text.trim())
+  const match = typedAmountPattern.exec(text.trim())
   if (!match) return
 
   const [, symbol, whole, decimals = ''] = match
@@ -29,7 +29,7 @@ export function parseCost(
 
   const costCurrency =
     currencies.find(currency => currencySymbols[currency] === symbol) ??
-    currencyWithoutSymbol
+    currencyIfNoSymbol
 
   return { costMinor, costCurrency }
 }
@@ -46,7 +46,7 @@ export function splitCost(costMinor: number, buyerCount: number): number {
   return Math.ceil(costMinor / buyerCount)
 }
 
-export function formatShare(
+export function formatCostPerBuyer(
   { costMinor, costCurrency }: WishCost,
   buyerCount: number
 ): string | undefined {

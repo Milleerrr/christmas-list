@@ -29,7 +29,7 @@ const saveField = ({ wish, field }: { wish: Wish; field: WishFieldName }) => {
     (await props.edit({ wish, changes: { [field]: value } }))[field]
 }
 
-const saveCost = (wish: Wish) => {
+const saveCostFor = (wish: Wish) => {
   return async (cost: WishCost) => {
     await props.edit({ wish, changes: cost })
   }
@@ -77,7 +77,7 @@ const addWish = async (event: Event) => {
         v-if="field.key === 'cost'"
         :cost="row.original"
         :label="`${field.label} of ${row.original.item}`"
-        :save="saveCost(row.original)"
+        :save="saveCostFor(row.original)"
       />
       <WishCell
         v-else

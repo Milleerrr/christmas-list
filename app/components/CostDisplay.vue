@@ -1,36 +1,41 @@
 <script setup lang="ts">
 import type { WishCost } from '#shared/types/wish'
 
-const props = defineProps<{ cost: WishCost; share?: string }>()
+const props = defineProps<{ cost: WishCost; buyerShareText?: string }>()
 
-const { formatConverted } = useConvertedCost()
+const { formatEstimateInDisplayCurrency } = useCostInDisplayCurrency()
 
-const original = computed(() =>
+const originalCostText = computed(() =>
   props.cost.costMinor === null
     ? undefined
     : formatCost(props.cost.costMinor, props.cost.costCurrency)
 )
-const converted = computed(() => formatConverted(props.cost))
-const listedAs = computed(() => `Listed as ${original.value}`)
+const estimatedCostText = computed(() =>
+  formatEstimateInDisplayCurrency(props.cost)
+)
+const originalCostLabel = computed(() => `Listed as ${originalCostText.value}`)
 </script>
 
 <template>
-  <UPopover v-if="converted" :content="{ side: 'top' }">
+  <UPopover v-if="estimatedCostText" :content="{ side: 'top' }">
     <button
       type="button"
-      :title="listedAs"
+      :title="originalCostLabel"
       class="block cursor-pointer underline decoration-dotted underline-offset-4"
     >
-      {{ converted }}
+      {{ estimatedCostText }}
     </button>
     <template #content>
-      <p class="px-3 py-2 text-sm">{{ listedAs }}</p>
+      <p class="px-3 py-2 text-sm">{{ originalCostLabel }}</p>
     </template>
   </UPopover>
-  <span v-else-if="original" class="block whitespace-normal">
-    {{ original }}
+  <span v-else-if="originalCostText" class="block whitespace-normal">
+    {{ originalCostText }}
   </span>
-  <span v-if="share" class="block text-xs whitespace-normal text-muted">
-    {{ share }}
+  <span
+    v-if="buyerShareText"
+    class="block text-xs whitespace-normal text-muted"
+  >
+    {{ buyerShareText }}
   </span>
 </template>
