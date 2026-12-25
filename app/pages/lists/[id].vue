@@ -10,7 +10,7 @@ const { $api } = useNuxtApp()
 const id = computed(() => String(route.params.id))
 const {
   data: list,
-  status,
+  pending,
   error,
   refresh
 } = await useApi(() => `/api/lists/${id.value}`)
@@ -159,36 +159,35 @@ const claimForMe = ({
         <AppearanceActions class="ms-auto" />
       </div>
 
-      <ApiErrorAlert
-        v-if="status === 'error'"
-        title="Could not open this list"
+      <!-- Saving an edit refetches the list, so only the first load hides it. -->
+      <ApiState
+        :loading="pending && !list"
         :error
-      />
+        error-title="Could not open this list"
+      >
+        <template v-if="list">
+          <h1 class="text-2xl font-semibold text-highlighted">
+            {{ list.ownerName }}
+          </h1>
 
-      <p v-else-if="!list" class="text-muted">Loading…</p>
-
-      <template v-else>
-        <h1 class="text-2xl font-semibold text-highlighted">
-          {{ list.ownerName }}
-        </h1>
-
-        <OwnerWishTable
-          v-if="list.mine"
-          :wishes="list.wishes"
-          :edit="editWish"
-          :add="addWish"
-        />
-        <ClaimsTable
-          v-else
-          :wishes="list.wishes"
-          :people="eligibleClaimers ?? []"
-          :viewer-id="session?.user.id"
-          :add-claimer="addClaimer"
-          :remove-claimer="removeClaimer"
-          :set-status="setStatus"
-          :claim-for-me="claimForMe"
-        />
-      </template>
+          <OwnerWishTable
+            v-if="list.mine"
+            :wishes="list.wishes"
+            :edit="editWish"
+            :add="addWish"
+          />
+          <ClaimsTable
+            v-else
+            :wishes="list.wishes"
+            :people="eligibleClaimers ?? []"
+            :viewer-id="session?.user.id"
+            :add-claimer="addClaimer"
+            :remove-claimer="removeClaimer"
+            :set-status="setStatus"
+            :claim-for-me="claimForMe"
+          />
+        </template>
+      </ApiState>
     </UContainer>
   </UMain>
 </template>

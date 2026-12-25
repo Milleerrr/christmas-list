@@ -89,7 +89,11 @@ export class ClaimService extends Service {
       where: { claims: { userId }, list: { year } },
       orderBy: { listId: 'asc', position: 'asc' },
       with: {
-        claims: { columns: { role: true }, where: { userId } },
+        claims: {
+          columns: { role: true },
+          where: { userId },
+          orderBy: { role: 'asc' }
+        },
         list: {
           columns: { id: true },
           with: { owner: { columns: { name: true } } }
