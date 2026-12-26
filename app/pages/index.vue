@@ -64,7 +64,7 @@ async function createList() {
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
-      <div v-if="showCreateListAction" class="rounded-lg bg-default">
+      <OpaqueBackdrop v-if="showCreateListAction">
         <UAlert
           title="Make your list"
           :description="`You have no list for ${year} yet. Make one so people know what you would like, or skip it and just shop for others.`"
@@ -81,7 +81,7 @@ async function createList() {
             }
           ]"
         />
-      </div>
+      </OpaqueBackdrop>
 
       <ApiState
         :loading="listsPending"
