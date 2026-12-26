@@ -12,24 +12,26 @@ export const currencySymbols: Record<Currency, string> = {
 
 export const maxCostInMinorUnits = 999_999_999
 
-const typedAmountPattern = /^([£$€])?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?$/
+const amountPattern = /^([£$€])?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/
+
+const toMinorUnits = (amount: string) =>
+  Math.round(Number(amount.replaceAll(',', '')) * 100)
+
+const currencyForSymbol = (symbol: string | undefined) =>
+  currencies.find(currency => currencySymbols[currency] === symbol)
 
 export function parseCost(
   text: string,
-  currencyIfNoSymbol: Currency = 'GBP'
+  fallbackCurrency: Currency = 'GBP'
 ): { costInMinorUnits: number; costCurrency: Currency } | undefined {
-  const match = typedAmountPattern.exec(text.trim())
+  const match = amountPattern.exec(text.trim())
   if (!match) return
 
-  const [, symbol, whole, decimals = ''] = match
-  const costInMinorUnits = Math.round(
-    Number(whole!.replaceAll(',', '') + decimals) * 100
-  )
+  const [, symbol, amount] = match
+  const costInMinorUnits = toMinorUnits(amount!)
   if (costInMinorUnits > maxCostInMinorUnits) return
 
-  const costCurrency =
-    currencies.find(currency => currencySymbols[currency] === symbol) ??
-    currencyIfNoSymbol
+  const costCurrency = currencyForSymbol(symbol) ?? fallbackCurrency
 
   return { costInMinorUnits, costCurrency }
 }
