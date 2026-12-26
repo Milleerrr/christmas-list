@@ -12,11 +12,12 @@ const props = defineProps<{
 const savedValue = computed(() => props.value ?? '')
 const draftValue = ref(savedValue.value)
 
-let isSaving = false
-let hasPendingSave = false
+let isEditing = false
+let hasUnsavedTyping = false
 
 watch(savedValue, (value, previous) => {
-  if (!isSaving && draftValue.value === previous) draftValue.value = value
+  if (!hasUnsavedTyping && draftValue.value === previous)
+    draftValue.value = value
 })
 
 const updateDraftIfUnchanged = ({
@@ -32,38 +33,46 @@ const updateDraftIfUnchanged = ({
 }
 
 const saveChanges = async () => {
-  if (isSaving) {
-    hasPendingSave = true
-    return
-  }
+  hasUnsavedTyping = false
 
   const snapshot = draftValue.value
   if (snapshot === savedValue.value) return
 
-  isSaving = true
+  const isStillNamingWish = isEditing && props.type === 'item' && !snapshot
+  if (isStillNamingWish) return
+
   try {
     const value = props.type === 'status' ? snapshot || null : snapshot
-    updateDraftIfUnchanged({ snapshot, next: (await props.save(value)) ?? '' })
+    const storedValue = (await props.save(value)) ?? ''
+    if (!isEditing) updateDraftIfUnchanged({ snapshot, next: storedValue })
   } catch {
-    updateDraftIfUnchanged({ snapshot, next: savedValue.value })
-  } finally {
-    isSaving = false
+    if (!isEditing) updateDraftIfUnchanged({ snapshot, next: savedValue.value })
   }
+}
 
-  if (!hasPendingSave) return
-  hasPendingSave = false
+const { saveAfterTypingStops, saveNow, cancelPendingSave } =
+  useDebouncedSaveQueue(saveChanges)
 
-  await saveChanges()
+const saveWhileTyping = () => {
+  hasUnsavedTyping = true
+  saveAfterTypingStops()
+}
+
+const finishEditing = () => {
+  isEditing = false
+  saveNow()
 }
 
 const discardChanges = (event: KeyboardEvent) => {
-  draftValue.value = props.value ?? ''
+  cancelPendingSave()
+  hasUnsavedTyping = false
+  draftValue.value = savedValue.value
   ;(event.target as HTMLInputElement).blur()
 }
 
-const clearAndSaveStatus = async () => {
+const clearAndSaveStatus = () => {
   draftValue.value = ''
-  await saveChanges()
+  saveNow()
 }
 
 const statusOptions = claimStatuses.map(
@@ -82,7 +91,7 @@ const statusOptions = claimStatuses.map(
     :aria-label="label"
     variant="none"
     class="w-full"
-    @change="saveChanges"
+    @change="saveNow"
   >
     <template #trailing="{ ui }">
       <UButton
@@ -104,7 +113,9 @@ const statusOptions = claimStatuses.map(
       type="text"
       :aria-label="label"
       class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none placeholder:text-transparent group-hover:placeholder:text-dimmed focus:placeholder:text-dimmed"
-      @blur="saveChanges"
+      @focus="isEditing = true"
+      @input="saveWhileTyping"
+      @blur="finishEditing"
       @keydown.enter="($event.target as HTMLInputElement).blur()"
       @keydown.escape="discardChanges"
     />

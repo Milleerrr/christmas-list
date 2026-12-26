@@ -14,91 +14,84 @@ const estimatedCostText = computed(() => formatEstimate(props.cost))
 const formatCostForInput = ({ costInMinorUnits, costCurrency }: WishCost) =>
   costInMinorUnits === null ? '' : formatCost(costInMinorUnits, costCurrency)
 
-const readSavedCost = (): WishCost => ({
-  costInMinorUnits: props.cost.costInMinorUnits,
-  costCurrency: props.cost.costCurrency
-})
-
-let lastSubmittedCost = readSavedCost()
-const typedCostText = ref(formatCostForInput(lastSubmittedCost))
-const selectedCurrency = ref(lastSubmittedCost.costCurrency)
+const typedCostText = ref(formatCostForInput(props.cost))
+const selectedCurrency = ref(props.cost.costCurrency)
 const isTypedCostRejected = ref(false)
 
-const resetInputToLastSubmittedCost = () => {
-  typedCostText.value = formatCostForInput(lastSubmittedCost)
-  selectedCurrency.value = lastSubmittedCost.costCurrency
+let hasUnsavedTyping = false
+
+const showCost = (cost: WishCost) => {
+  typedCostText.value = formatCostForInput(cost)
+  selectedCurrency.value = cost.costCurrency
   isTypedCostRejected.value = false
 }
 
-// Saves run one at a time, so the last one typed is the one that stays.
-let saveQueue = Promise.resolve()
-let queuedSaveCount = 0
-
-const syncWithSavedCost = () => {
-  // While saves are queued, the saved Cost is older than what was typed.
-  if (queuedSaveCount) return
-
-  const isInputUntouched =
-    typedCostText.value === formatCostForInput(lastSubmittedCost)
-  lastSubmittedCost = readSavedCost()
-  if (isInputUntouched) resetInputToLastSubmittedCost()
-}
+const readTypedCost = (): WishCost | undefined =>
+  typedCostText.value.trim()
+    ? parseCost(typedCostText.value, selectedCurrency.value)
+    : { costInMinorUnits: null, costCurrency: selectedCurrency.value }
 
 watch(
-  () => [props.cost.costInMinorUnits, props.cost.costCurrency],
-  syncWithSavedCost
+  () => [props.cost.costInMinorUnits, props.cost.costCurrency] as const,
+  (_, [costInMinorUnits, costCurrency]) => {
+    const isShowingPreviousCost =
+      !hasUnsavedTyping &&
+      typedCostText.value ===
+        formatCostForInput({ costInMinorUnits, costCurrency })
+    if (isShowingPreviousCost) showCost(props.cost)
+  }
 )
 
-const queueCostSave = (cost: WishCost) => {
-  const isSameAsLastSubmitted =
-    cost.costInMinorUnits === lastSubmittedCost.costInMinorUnits &&
-    cost.costCurrency === lastSubmittedCost.costCurrency
-  lastSubmittedCost = cost
-  resetInputToLastSubmittedCost()
-  if (isSameAsLastSubmitted) return
+const saveChanges = async () => {
+  hasUnsavedTyping = false
 
-  queuedSaveCount++
-  saveQueue = saveQueue.then(async () => {
-    try {
-      await props.save(cost)
-    } catch {
-      // The caller has already told the owner.
-    } finally {
-      await nextTick()
-      queuedSaveCount--
-      syncWithSavedCost()
-    }
-  })
+  const snapshot = typedCostText.value
+  const cost = readTypedCost() ?? {
+    costInMinorUnits: props.cost.costInMinorUnits,
+    costCurrency: selectedCurrency.value
+  }
+  selectedCurrency.value = cost.costCurrency
+
+  const isAlreadySaved =
+    cost.costInMinorUnits === props.cost.costInMinorUnits &&
+    cost.costCurrency === props.cost.costCurrency
+  if (isAlreadySaved) return
+
+  try {
+    await props.save(cost)
+  } catch {
+    if (typedCostText.value === snapshot) showCost(props.cost)
+  }
 }
 
-const saveTypedCost = () => {
-  if (!typedCostText.value.trim())
-    return queueCostSave({
-      costInMinorUnits: null,
-      costCurrency: selectedCurrency.value
-    })
+const { saveAfterTypingStops, saveNow, cancelPendingSave } =
+  useDebouncedSaveQueue(saveChanges)
 
-  const cost = parseCost(typedCostText.value, selectedCurrency.value)
-  if (cost) queueCostSave(cost)
+const saveWhileTyping = () => {
+  hasUnsavedTyping = true
+  isTypedCostRejected.value = false
+  saveAfterTypingStops()
+}
+
+const finishEditing = () => {
+  const typedCost = readTypedCost()
+  if (typedCost) showCost(typedCost)
   else isTypedCostRejected.value = true
+  saveNow()
 }
 
 const saveSelectedCurrency = (costCurrency: Currency) => {
-  const rejectedText = isTypedCostRejected.value
-    ? typedCostText.value
-    : undefined
-  queueCostSave({
-    costInMinorUnits: lastSubmittedCost.costInMinorUnits,
-    costCurrency
-  })
-  if (rejectedText === undefined) return
-
-  typedCostText.value = rejectedText
-  isTypedCostRejected.value = true
+  const typedCost = readTypedCost()
+  selectedCurrency.value = costCurrency
+  if (typedCost)
+    typedCostText.value = formatCostForInput({ ...typedCost, costCurrency })
+  saveNow()
 }
 
 const discardTypedCost = (event: KeyboardEvent) => {
-  resetInputToLastSubmittedCost()
+  cancelPendingSave()
+  hasUnsavedTyping = false
+  showCost(props.cost)
   ;(event.target as HTMLInputElement).blur()
 }
 
@@ -118,8 +111,8 @@ const currencyOptions = CURRENCIES.map(currency => ({
         :aria-label="label"
         :aria-invalid="isTypedCostRejected"
         class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none"
-        @input="isTypedCostRejected = false"
-        @blur="saveTypedCost"
+        @input="saveWhileTyping"
+        @blur="finishEditing"
         @keydown.enter="($event.target as HTMLInputElement).blur()"
         @keydown.escape="discardTypedCost"
       />
