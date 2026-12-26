@@ -172,12 +172,14 @@ const claimForMe = ({
 
           <OwnerWishTable
             v-if="list.mine"
+            v-snow-surface="`wish-table-${list.id}`"
             :wishes="list.wishes"
             :edit="editWish"
             :add="addWish"
           />
           <ClaimsTable
             v-else
+            :list-id="list.id"
             :wishes="list.wishes"
             :people="eligibleClaimers ?? []"
             :viewer-id="session?.user.id"

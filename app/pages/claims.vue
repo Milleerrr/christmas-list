@@ -33,6 +33,7 @@ const columns: TableColumn<ClaimedWish>[] = [
         error-title="Could not load your claimed wishes"
       >
         <UTable
+          v-snow-surface="`youre-getting-table-${year}`"
           :data="claimedWishes"
           :columns="columns"
           :get-row-id="(row: ClaimedWish) => row.id"

@@ -6,9 +6,12 @@ export const useSnowfall = () => {
     () => localStorage.getItem(SNOW_SETTING_KEY) !== 'off'
   )
 
+  const { clearSettledSnow } = useSnowSurfaces()
+
   const toggleSnow = () => {
     isSnowOn.value = !isSnowOn.value
     localStorage.setItem(SNOW_SETTING_KEY, isSnowOn.value ? 'on' : 'off')
+    if (!isSnowOn.value) clearSettledSnow()
   }
 
   return { isSnowOn, toggleSnow }
