@@ -264,11 +264,44 @@ describe('claims', () => {
       {
         id: shoes.id,
         item: 'Shoes',
-        cost: null,
+        costInMinorUnits: null,
+        costCurrency: 'GBP',
         status: null,
+        buyerCount: 1,
         claims: [{ role: 'buyer' }],
         list: { id: list.id, owner: { name: 'Ann' } }
       }
+    ])
+  })
+
+  test('claimed wishes count every buyer, and no gifters', async () => {
+    const { claims, shoes } = await annWithAWish()
+    for (const [claimerId, role] of [
+      [bob.id, 'buyer'],
+      [bob.id, 'gifter'],
+      [cat.id, 'gifter']
+    ] as const)
+      await claims.add({
+        actingUserId: bob.id,
+        wishIds: [shoes.id],
+        claimerId,
+        role
+      })
+    const bobsClaimedWishes = () =>
+      claims.getClaimedWishesForYear({ userId: bob.id, year: 2026 })
+
+    await expect(bobsClaimedWishes()).resolves.toMatchObject([
+      { buyerCount: 1 }
+    ])
+
+    await claims.add({
+      actingUserId: bob.id,
+      wishIds: [shoes.id],
+      claimerId: cat.id,
+      role: 'buyer'
+    })
+    await expect(bobsClaimedWishes()).resolves.toMatchObject([
+      { buyerCount: 2 }
     ])
   })
 
@@ -309,7 +342,7 @@ describe('claims', () => {
     await wishes.edit({
       userId: ann.id,
       wishId: shoes.id,
-      changes: { item: 'Boots', cost: '£80' }
+      changes: { item: 'Boots', costInMinorUnits: 8000, costCurrency: 'USD' }
     })
     await wishes.setStatus({
       actingUserId: bob.id,
@@ -317,7 +350,12 @@ describe('claims', () => {
       status: 'purchased'
     })
     await expect(bobsClaimedWishes()).resolves.toMatchObject([
-      { item: 'Boots', cost: '£80', status: 'purchased' }
+      {
+        item: 'Boots',
+        costInMinorUnits: 8000,
+        costCurrency: 'USD',
+        status: 'purchased'
+      }
     ])
 
     await claims.remove({ ...bobsClaim, wishId: shoes.id })

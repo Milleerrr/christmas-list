@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "5bbf7c46-f36f-496f-a41f-29d4311f1f2c",
+  "id": "a9d7bec7-f7b2-4b28-b444-dcfc353d195a",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -466,11 +466,21 @@
     },
     {
       "table": "wish",
-      "name": "cost",
-      "type": "text",
+      "name": "cost_in_minor_units",
+      "type": "integer",
       "notNull": false,
       "autoincrement": false,
       "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "wish",
+      "name": "cost_currency",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'GBP'",
       "generated": null,
       "entityType": "columns"
     },

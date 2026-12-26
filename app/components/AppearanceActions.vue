@@ -4,6 +4,7 @@ const { isSnowOn, toggleSnow } = useSnowfall()
 
 <template>
   <div class="flex items-center gap-1">
+    <CurrencySelect />
     <UColorModeButton />
     <UButton
       icon="i-lucide-snowflake"

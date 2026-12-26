@@ -1,23 +1,26 @@
 <script setup lang="ts">
-import type { WishFieldName } from '#shared/types/wish'
+import type { WishCost, WishFieldName } from '#shared/types/wish'
 import { claimStatuses } from '#shared/utils/claims'
 import { capitalize } from 'lodash-es'
 
-const props = defineProps<{
-  type: WishFieldName | 'status'
-  value: string | null
-  label: string
-  save: (value: string | null) => Promise<string | null>
-}>()
-const savedValue = computed(() => props.value ?? '')
+type WishCellProps = { label: string } & (
+  | {
+      type: 'cost'
+      value: WishCost
+      save: (cost: WishCost) => Promise<void>
+    }
+  | {
+      type: WishFieldName | 'status'
+      value: string | null
+      save: (value: string | null) => Promise<string | null>
+    }
+)
+
+const props = defineProps<WishCellProps>()
+const savedValue = computed(() =>
+  props.type === 'cost' ? '' : (props.value ?? '')
+)
 const draftValue = ref(savedValue.value)
-
-let isSaving = false
-let hasPendingSave = false
-
-watch(savedValue, (value, previous) => {
-  if (!isSaving && draftValue.value === previous) draftValue.value = value
-})
 
 const updateDraftIfUnchanged = ({
   snapshot,
@@ -32,38 +35,48 @@ const updateDraftIfUnchanged = ({
 }
 
 const saveChanges = async () => {
-  if (isSaving) {
-    hasPendingSave = true
-    return
-  }
+  if (props.type === 'cost') return
 
   const snapshot = draftValue.value
   if (snapshot === savedValue.value) return
 
-  isSaving = true
+  const isStillNamingWish = isEditing() && props.type === 'item' && !snapshot
+  if (isStillNamingWish) return
+
   try {
     const value = props.type === 'status' ? snapshot || null : snapshot
-    updateDraftIfUnchanged({ snapshot, next: (await props.save(value)) ?? '' })
+    const storedValue = (await props.save(value)) ?? ''
+    if (!isEditing()) updateDraftIfUnchanged({ snapshot, next: storedValue })
   } catch {
-    updateDraftIfUnchanged({ snapshot, next: savedValue.value })
-  } finally {
-    isSaving = false
+    if (!isEditing())
+      updateDraftIfUnchanged({ snapshot, next: savedValue.value })
   }
-
-  if (!hasPendingSave) return
-  hasPendingSave = false
-
-  await saveChanges()
 }
 
+const {
+  saveSelection,
+  saveAfterTyping,
+  startEditing,
+  finishEditing,
+  discardUnsavedInput,
+  isEditing,
+  hasUnsavedInput
+} = useDebouncedSaveQueue(saveChanges)
+
+watch(savedValue, (value, previous) => {
+  if (!hasUnsavedInput() && draftValue.value === previous)
+    draftValue.value = value
+})
+
 const discardChanges = (event: KeyboardEvent) => {
-  draftValue.value = props.value ?? ''
+  discardUnsavedInput()
+  draftValue.value = savedValue.value
   ;(event.target as HTMLInputElement).blur()
 }
 
-const clearAndSaveStatus = async () => {
+const clearAndSaveStatus = () => {
   draftValue.value = ''
-  await saveChanges()
+  saveSelection()
 }
 
 const statusOptions = claimStatuses.map(
@@ -75,14 +88,20 @@ const statusOptions = claimStatuses.map(
 </script>
 
 <template>
+  <CostCell
+    v-if="props.type === 'cost'"
+    :cost="props.value"
+    :label="label"
+    :save="props.save"
+  />
   <USelect
-    v-if="type === 'status'"
+    v-else-if="type === 'status'"
     v-model="draftValue"
     :items="statusOptions"
     :aria-label="label"
     variant="none"
     class="w-full"
-    @change="saveChanges"
+    @change="saveSelection"
   >
     <template #trailing="{ ui }">
       <UButton
@@ -99,18 +118,21 @@ const statusOptions = claimStatuses.map(
     </template>
   </USelect>
   <div v-else class="flex w-full items-center">
-    <input
+    <UInput
       v-model="draftValue"
-      type="text"
       :aria-label="label"
-      class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none placeholder:text-transparent group-hover:placeholder:text-dimmed focus:placeholder:text-dimmed"
-      @blur="saveChanges"
+      variant="none"
+      class="w-full min-w-0"
+      :ui="{ base: 'px-3 py-2.5 text-default' }"
+      @focus="startEditing"
+      @input="saveAfterTyping"
+      @blur="finishEditing"
       @keydown.enter="($event.target as HTMLInputElement).blur()"
       @keydown.escape="discardChanges"
     />
     <UButton
-      v-if="type === 'link' && value"
-      :to="value"
+      v-if="props.type === 'link' && props.value"
+      :to="props.value"
       target="_blank"
       rel="noopener noreferrer"
       icon="i-lucide-external-link"

@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import type { Wish, WishFieldName, WishFields } from '#shared/types/wish'
+import type {
+  Wish,
+  WishCost,
+  WishFieldName,
+  WishFields
+} from '#shared/types/wish'
 import type { TableColumn } from '@nuxt/ui'
 
 const props = defineProps<{
@@ -15,13 +20,19 @@ const props = defineProps<{
 }>()
 
 const columns: TableColumn<Wish>[] = wishFields.map(field => ({
-  accessorKey: field.key,
+  id: field.key,
   header: field.label
 }))
 
 const saveField = ({ wish, field }: { wish: Wish; field: WishFieldName }) => {
   return async (value: string | null) =>
     (await props.edit({ wish, changes: { [field]: value } }))[field]
+}
+
+const saveCostFor = (wish: Wish) => {
+  return async (cost: WishCost) => {
+    await props.edit({ wish, changes: cost })
+  }
 }
 
 const newTitle = ref('')
@@ -63,6 +74,14 @@ const addWish = async (event: Event) => {
       #[`${field.key}-cell`]="{ row }"
     >
       <WishCell
+        v-if="field.key === 'cost'"
+        type="cost"
+        :value="row.original"
+        :label="`${field.label} of ${row.original.item}`"
+        :save="saveCostFor(row.original)"
+      />
+      <WishCell
+        v-else
         :type="field.key"
         :value="row.original[field.key]"
         :label="`${field.label} of ${row.original.item}`"

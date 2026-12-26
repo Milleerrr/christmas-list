@@ -28,6 +28,17 @@ _Avoid_: admin
 One thing a **List owner** has asked for.
 _Avoid_: item, gift, present
 
+**Cost**:
+The price a **List owner** expects a **Wish** to be, as an amount in £, $ or €. Optional.
+_Avoid_: price, value, budget
+
+**Selected currency**:
+The currency a **User** chooses to compare **Cost**s in. A converted amount is an estimate, never saved. A **List owner** sees it under their **Cost**; everyone else sees it in its place.
+
+**Share**:
+What each **Buyer** owes when several are splitting a **Cost**, rounded up to the next penny. Never shown to the **List owner**.
+_Avoid_: portion, contribution
+
 **Claim**:
 One **User**'s responsibility for a **Wish**, as its **Buyer** or its **Gifter**. A **Wish** can have many, and one **User** can hold both.
 _Avoid_: lock, reservation, hold

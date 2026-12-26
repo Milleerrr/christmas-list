@@ -85,7 +85,13 @@ export class ClaimService extends Service {
     year: number
   }): Promise<ClaimedWish[]> {
     const claimedWishes = await this.db.query.wish.findMany({
-      columns: { id: true, item: true, cost: true, status: true },
+      columns: {
+        id: true,
+        item: true,
+        costInMinorUnits: true,
+        costCurrency: true,
+        status: true
+      },
       where: { claims: { userId }, list: { year } },
       orderBy: { listId: 'asc', position: 'asc' },
       with: {
@@ -101,9 +107,16 @@ export class ClaimService extends Service {
       }
     })
 
-    return claimedWishes.sort((a, b) =>
-      a.list.owner.name.localeCompare(b.list.owner.name)
+    const claimersByWishId = await this.getClaimersByWishId(
+      claimedWishes.map(wish => wish.id)
     )
+
+    return claimedWishes
+      .map(wish => ({
+        ...wish,
+        buyerCount: claimersByWishId.get(wish.id)!.buyer.length
+      }))
+      .sort((a, b) => a.list.owner.name.localeCompare(b.list.owner.name))
   }
 
   private async validateClaimChange({

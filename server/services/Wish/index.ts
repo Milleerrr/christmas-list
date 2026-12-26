@@ -9,7 +9,8 @@ const wishColumnsToReturn = {
   id: wish.id,
   item: wish.item,
   link: wish.link,
-  cost: wish.cost,
+  costInMinorUnits: wish.costInMinorUnits,
+  costCurrency: wish.costCurrency,
   notes: wish.notes
 }
 

@@ -13,11 +13,20 @@ const {
 const roleLabels = ({ claims }: ClaimedWish) =>
   claims.map(({ role }) => capitalize(role)).join(', ')
 
+const { formatBuyerShare } = useCostConversion()
+
+const describeMyShareOfCost = (wish: ClaimedWish) => {
+  const isBuyer = wish.claims.some(({ role }) => role === 'buyer')
+  if (!isBuyer || !isCostSplit(wish, wish.buyerCount)) return undefined
+
+  return `Your share ${formatBuyerShare(wish, wish.buyerCount)}`
+}
+
 const columns: TableColumn<ClaimedWish>[] = [
   { accessorKey: 'item', header: 'Wish' },
   { id: 'owner', header: 'For', accessorFn: row => row.list.owner.name },
   { id: 'role', header: 'Role', accessorFn: roleLabels },
-  { accessorKey: 'cost', header: 'Cost' },
+  { id: 'cost', header: 'Cost' },
   { accessorKey: 'status', header: 'Status' }
 ]
 </script>
@@ -53,7 +62,11 @@ const columns: TableColumn<ClaimedWish>[] = [
           </template>
 
           <template #cost-cell="{ row }">
-            <WishFieldCell field="cost" :value="row.original.cost" />
+            <CostDisplay
+              v-if="hasCost(row.original)"
+              :cost="row.original"
+              :buyer-share-text="describeMyShareOfCost(row.original)"
+            />
           </template>
 
           <template #status-cell="{ row }">

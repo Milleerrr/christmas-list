@@ -49,10 +49,18 @@ const roles: { key: ClaimRole; label: string }[] = [
 
 const columns: TableColumn<WishWithClaims>[] = [
   { id: 'select' },
-  ...wishFields.map(field => ({ accessorKey: field.key, header: field.label })),
+  ...wishFields.map(field => ({ id: field.key, header: field.label })),
   { id: 'status', header: 'Status' },
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
+
+const { formatBuyerShare } = useCostConversion()
+
+const describeCostPerBuyer = (wish: WishWithClaims) => {
+  if (!isCostSplit(wish, wish.buyer.length)) return undefined
+
+  return `${formatBuyerShare(wish, wish.buyer.length)} each`
+}
 
 const rowSelection = ref<Record<string, boolean>>({})
 
@@ -177,7 +185,18 @@ const setSaveStatus = (wish: WishWithClaims) => {
         :key="field.key"
         #[`${field.key}-cell`]="{ row }"
       >
-        <WishFieldCell :field="field.key" :value="row.original[field.key]" />
+        <template v-if="field.key === 'cost'">
+          <CostDisplay
+            v-if="hasCost(row.original)"
+            :cost="row.original"
+            :buyer-share-text="describeCostPerBuyer(row.original)"
+          />
+        </template>
+        <WishFieldCell
+          v-else
+          :field="field.key"
+          :value="row.original[field.key]"
+        />
       </template>
     </UTable>
   </div>
