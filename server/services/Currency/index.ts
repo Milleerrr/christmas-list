@@ -8,6 +8,13 @@ const frankfurterRateUrl = 'https://api.frankfurter.dev/v2/rate'
 
 const frankfurterResponseSchema = z.object({ rate: z.number().positive() })
 
+const exchangeRateError = (reason: string, cause?: unknown) =>
+  createError({
+    status: 502,
+    message: `Exchange rates are unavailable: ${reason}`,
+    cause
+  })
+
 export class CurrencyService extends Service {
   async getExchangeRate({
     from,
@@ -16,19 +23,22 @@ export class CurrencyService extends Service {
     from: Currency
     to: Currency
   }): Promise<ExchangeRate> {
-    try {
-      const response = await fetch(`${frankfurterRateUrl}/${from}/${to}`, {
-        signal: AbortSignal.timeout(5000)
-      })
-      if (!response.ok) throw new Error(`Frankfurter said ${response.status}`)
+    const response = await fetch(`${frankfurterRateUrl}/${from}/${to}`, {
+      signal: AbortSignal.timeout(5000)
+    }).catch((cause: unknown) => {
+      throw exchangeRateError('Frankfurter could not be reached', cause)
+    })
+    if (!response.ok)
+      throw exchangeRateError(`Frankfurter answered ${response.status}`)
 
-      return frankfurterResponseSchema.parse(await response.json())
-    } catch (cause) {
-      throw createError({
-        status: 502,
-        message: 'Exchange rates are unavailable',
-        cause
-      })
-    }
+    const body: unknown = await response.json().catch((cause: unknown) => {
+      throw exchangeRateError('Frankfurter did not send valid JSON', cause)
+    })
+
+    const result = frankfurterResponseSchema.safeParse(body)
+    if (!result.success)
+      throw exchangeRateError('Frankfurter sent no valid rate', result.error)
+
+    return result.data
   }
 }

@@ -57,8 +57,9 @@ const columns: TableColumn<WishWithClaims>[] = [
 const { formatBuyerShare } = useCostConversion()
 
 const describeCostPerBuyer = (wish: WishWithClaims) => {
-  const share = formatBuyerShare(wish, wish.buyer.length)
-  return share && `${share} each`
+  if (!isCostSplit(wish, wish.buyer.length)) return undefined
+
+  return `${formatBuyerShare(wish, wish.buyer.length)} each`
 }
 
 const rowSelection = ref<Record<string, boolean>>({})
@@ -184,11 +185,13 @@ const setSaveStatus = (wish: WishWithClaims) => {
         :key="field.key"
         #[`${field.key}-cell`]="{ row }"
       >
-        <CostDisplay
-          v-if="field.key === 'cost'"
-          :cost="row.original"
-          :buyer-share-text="describeCostPerBuyer(row.original)"
-        />
+        <template v-if="field.key === 'cost'">
+          <CostDisplay
+            v-if="hasCost(row.original)"
+            :cost="row.original"
+            :buyer-share-text="describeCostPerBuyer(row.original)"
+          />
+        </template>
         <WishFieldCell
           v-else
           :field="field.key"

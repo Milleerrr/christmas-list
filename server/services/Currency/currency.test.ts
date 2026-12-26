@@ -26,21 +26,28 @@ describe('getExchangeRate', () => {
   })
 
   test.each([
-    ['an error', { message: 'broken' }, 500],
-    ['no rate', { base: 'EUR', quote: 'GBP' }, 200]
-  ])('refuses a response with %s', async (_, body, status) => {
-    respondWith(body, status)
+    [
+      'an error status',
+      Response.json({ message: 'broken' }, { status: 500 }),
+      'answered 500'
+    ],
+    ['a body that is not JSON', new Response('<html>'), 'valid JSON'],
+    ['no rate', Response.json({ base: 'EUR', quote: 'GBP' }), 'no valid rate']
+  ])('says what went wrong after %s', async (_, response, reason) => {
+    vi.stubGlobal('fetch', () => Promise.resolve(response))
 
     await expect(getEuroToPoundRate()).rejects.toMatchObject({
-      statusCode: 502
+      statusCode: 502,
+      message: expect.stringContaining(reason) as string
     })
   })
 
-  test('refuses when Frankfurter cannot be reached', async () => {
+  test('says when Frankfurter cannot be reached', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
 
     await expect(getEuroToPoundRate()).rejects.toMatchObject({
-      statusCode: 502
+      statusCode: 502,
+      message: expect.stringContaining('could not be reached') as string
     })
   })
 })

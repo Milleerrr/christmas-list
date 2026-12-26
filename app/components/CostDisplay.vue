@@ -1,29 +1,34 @@
 <script setup lang="ts">
-import type { WishCost } from '#shared/types/wish'
+import type { CostAmount } from '#shared/utils/cost'
 
-const props = defineProps<{ cost: WishCost; buyerShareText?: string }>()
+const props = defineProps<{ cost: CostAmount; buyerShareText?: string }>()
 
 const { formatEstimate } = useCostConversion()
 
-const originalCostText = computed(() => formatOptionalCost(props.cost))
+const originalCostText = computed(() =>
+  formatCost(props.cost.costInMinorUnits, props.cost.costCurrency)
+)
 const estimatedCostText = computed(() => formatEstimate(props.cost))
-const originalCostLabel = computed(() => `Listed as ${originalCostText.value}`)
 </script>
 
 <template>
-  <UPopover v-if="estimatedCostText" :content="{ side: 'top' }">
+  <UPopover
+    v-if="estimatedCostText"
+    mode="hover"
+    enable-touch
+    :content="{ side: 'top' }"
+  >
     <button
       type="button"
-      :title="originalCostLabel"
-      class="block cursor-pointer underline decoration-dotted underline-offset-4"
+      class="block cursor-help underline decoration-dotted underline-offset-4"
     >
       {{ estimatedCostText }}
     </button>
     <template #content>
-      <p class="px-3 py-2 text-sm">{{ originalCostLabel }}</p>
+      <p class="px-3 py-2 text-sm">Listed as {{ originalCostText }}</p>
     </template>
   </UPopover>
-  <span v-else-if="originalCostText" class="block whitespace-normal">
+  <span v-else class="block whitespace-normal">
     {{ originalCostText }}
   </span>
   <span

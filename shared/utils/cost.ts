@@ -22,27 +22,37 @@ const currencyFromSymbol = (symbol: string): Currency => {
   return currency
 }
 
-const amountPattern = /^([£$€])?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/
+const minorUnitsPerWholeUnit = 100
 
-const toMinorUnits = (amount: string) =>
-  Math.round(Number(amount.replaceAll(',', '')) * 100)
+const convertDecimalToMinorUnits = (decimalAmount: number) =>
+  Math.round(decimalAmount * minorUnitsPerWholeUnit)
 
-export function parseCost(
-  text: string,
+const convertMinorUnitsToDecimal = (costInMinorUnits: number) =>
+  costInMinorUnits / minorUnitsPerWholeUnit
+
+// A typed cost such as "45", "£45.50" or "$ 1,200": an optional currency
+// symbol (group 1), then a number with or without thousands commas and up to
+// two decimal places (group 2).
+const typedCostPattern =
+  /^([£$€])?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/
+
+export function parseTypedCostIfValid(
+  typedCost: string,
   fallbackCurrency: Currency
 ): CostAmount | undefined {
-  const match = amountPattern.exec(text.trim())
+  const match = typedCostPattern.exec(typedCost.trim())
 
-  if (!match) return
+  if (!match) return undefined
 
-  const [, symbol, amount] = match
+  const [, symbol, typedAmount] = match
 
-  if (amount === undefined) throw new Error('Cost amount is missing')
+  if (typedAmount === undefined) throw new Error('Cost amount is missing')
 
-  const costInMinorUnits = toMinorUnits(amount)
+  const decimalAmount = Number(typedAmount.replaceAll(',', ''))
+  const costInMinorUnits = convertDecimalToMinorUnits(decimalAmount)
 
   if (!Number.isFinite(costInMinorUnits))
-    throw new Error(`Could not read cost amount from ${text}`)
+    throw new Error(`Could not read cost amount from ${typedCost}`)
 
   if (symbol)
     return { costInMinorUnits, costCurrency: currencyFromSymbol(symbol) }
@@ -50,35 +60,28 @@ export function parseCost(
   return { costInMinorUnits, costCurrency: fallbackCurrency }
 }
 
+export const hasCost = (cost: WishCost): cost is CostAmount =>
+  cost.costInMinorUnits !== null
+
+export const isCostSplit = (
+  cost: WishCost,
+  buyerCount: number
+): cost is CostAmount => hasCost(cost) && buyerCount > 1
+
 export function formatCost(costInMinorUnits: number, currency: Currency) {
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency,
     currencyDisplay: 'narrowSymbol'
-  }).format(costInMinorUnits / 100)
-}
-
-export function formatOptionalCost({
-  costInMinorUnits,
-  costCurrency
-}: WishCost) {
-  return costInMinorUnits === null
-    ? ''
-    : formatCost(costInMinorUnits, costCurrency)
-}
-
-export function splitCost(costInMinorUnits: number, buyerCount: number) {
-  return Math.ceil(costInMinorUnits / buyerCount)
+  }).format(convertMinorUnitsToDecimal(costInMinorUnits))
 }
 
 export function splitBetweenBuyers(
-  { costInMinorUnits, costCurrency }: WishCost,
+  { costInMinorUnits, costCurrency }: CostAmount,
   buyerCount: number
-): CostAmount | undefined {
-  if (costInMinorUnits === null || buyerCount < 2) return
-
+): CostAmount {
   return {
-    costInMinorUnits: splitCost(costInMinorUnits, buyerCount),
+    costInMinorUnits: Math.ceil(costInMinorUnits / buyerCount),
     costCurrency
   }
 }

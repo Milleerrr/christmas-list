@@ -1,4 +1,3 @@
-import type { WishCost } from '#shared/types/wish'
 import type { CostAmount } from '#shared/utils/cost'
 
 export const useCostConversion = () => {
@@ -8,12 +7,12 @@ export const useCostConversion = () => {
   const convertToSelectedCurrency = ({
     costInMinorUnits,
     costCurrency
-  }: WishCost) => {
+  }: CostAmount): CostAmount | undefined => {
     const targetCurrency = selectedCurrency.value
-    if (costInMinorUnits === null || costCurrency === targetCurrency) return
+    if (costCurrency === targetCurrency) return undefined
 
     const exchangeRate = getExchangeRate(costCurrency, targetCurrency)
-    if (exchangeRate === undefined) return
+    if (exchangeRate === undefined) return undefined
 
     return {
       costInMinorUnits: convertCost({ costInMinorUnits, rate: exchangeRate }),
@@ -26,15 +25,16 @@ export const useCostConversion = () => {
   const formatAsEstimate = (cost: CostAmount) =>
     markAsEstimate(formatCost(cost.costInMinorUnits, cost.costCurrency))
 
-  const formatEstimate = (cost: WishCost) => {
+  const formatEstimate = (cost: CostAmount) => {
     const convertedCost = convertToSelectedCurrency(cost)
-    return convertedCost && formatAsEstimate(convertedCost)
+    if (!convertedCost) return undefined
+
+    return formatAsEstimate(convertedCost)
   }
 
-  const formatBuyerShare = (cost: WishCost, buyerCount: number) => {
+  const formatBuyerShare = (cost: CostAmount, buyerCount: number) => {
     const convertedCost = convertToSelectedCurrency(cost)
     const buyerShare = splitBetweenBuyers(convertedCost ?? cost, buyerCount)
-    if (!buyerShare) return
 
     return convertedCost
       ? formatAsEstimate(buyerShare)

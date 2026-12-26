@@ -2,12 +2,12 @@ import { describe, expect, test } from 'vitest'
 import {
   convertCost,
   formatCost,
-  parseCost,
-  splitBetweenBuyers,
-  splitCost
+  isCostSplit,
+  parseTypedCostIfValid,
+  splitBetweenBuyers
 } from './cost'
 
-describe('parseCost', () => {
+describe('parseTypedCostIfValid', () => {
   test.each([
     ['45', 4500, 'GBP'],
     [' £45 ', 4500, 'GBP'],
@@ -17,11 +17,14 @@ describe('parseCost', () => {
     ['0', 0, 'GBP'],
     ['10000000', 1_000_000_000, 'GBP']
   ])('reads %j', (text, costInMinorUnits, costCurrency) => {
-    expect(parseCost(text, 'GBP')).toEqual({ costInMinorUnits, costCurrency })
+    expect(parseTypedCostIfValid(text, 'GBP')).toEqual({
+      costInMinorUnits,
+      costCurrency
+    })
   })
 
   test('an amount with no symbol keeps the given currency', () => {
-    expect(parseCost('45', 'EUR')).toEqual({
+    expect(parseTypedCostIfValid('45', 'EUR')).toEqual({
       costInMinorUnits: 4500,
       costCurrency: 'EUR'
     })
@@ -30,7 +33,7 @@ describe('parseCost', () => {
   test.each(['', 'about £40', '-5', '£-5', '45.999', '1,20', '45£'])(
     'refuses %j',
     text => {
-      expect(parseCost(text, 'GBP')).toBeUndefined()
+      expect(parseTypedCostIfValid(text, 'GBP')).toBeUndefined()
     }
   )
 })
@@ -41,22 +44,24 @@ test('formatCost writes each currency with its symbol and two decimals', () => {
   expect(formatCost(120000, 'EUR')).toBe('€1,200.00')
 })
 
-test('splitCost rounds each share up to the next penny', () => {
-  expect(splitCost(6000, 2)).toBe(3000)
-  expect(splitCost(10000, 3)).toBe(3334)
-})
+test.each([
+  [6000, 2, 3000],
+  [10000, 3, 3334]
+])(
+  'splitBetweenBuyers rounds %i between %i Buyers up to %i each',
+  (costInMinorUnits, buyerCount, share) => {
+    expect(
+      splitBetweenBuyers({ costInMinorUnits, costCurrency: 'GBP' }, buyerCount)
+    ).toEqual({ costInMinorUnits: share, costCurrency: 'GBP' })
+  }
+)
 
-test('splitBetweenBuyers gives a share only when a Cost is split', () => {
+test('a Cost is split only when there is one and several Buyers', () => {
   const cost = { costInMinorUnits: 10000, costCurrency: 'GBP' } as const
 
-  expect(splitBetweenBuyers(cost, 3)).toEqual({
-    costInMinorUnits: 3334,
-    costCurrency: 'GBP'
-  })
-  expect(splitBetweenBuyers(cost, 1)).toBeUndefined()
-  expect(
-    splitBetweenBuyers({ ...cost, costInMinorUnits: null }, 3)
-  ).toBeUndefined()
+  expect(isCostSplit(cost, 2)).toBe(true)
+  expect(isCostSplit(cost, 1)).toBe(false)
+  expect(isCostSplit({ ...cost, costInMinorUnits: null }, 2)).toBe(false)
 })
 
 test.each([

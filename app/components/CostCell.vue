@@ -9,26 +9,32 @@ const props = defineProps<{
 }>()
 
 const { formatEstimate } = useCostConversion()
-const estimatedCostText = computed(() => formatEstimate(props.cost))
+const estimatedCostText = computed(() =>
+  hasCost(props.cost) ? formatEstimate(props.cost) : undefined
+)
 
-const typedCostText = ref(formatOptionalCost(props.cost))
+const toInputText = (cost: WishCost) =>
+  hasCost(cost) ? formatCost(cost.costInMinorUnits, cost.costCurrency) : ''
+
+const typedCostText = ref(toInputText(props.cost))
 const typedCostCurrency = ref(props.cost.costCurrency)
 const isTypedCostRejected = ref(false)
 
 const showCost = (cost: WishCost) => {
-  typedCostText.value = formatOptionalCost(cost)
+  typedCostText.value = toInputText(cost)
   typedCostCurrency.value = cost.costCurrency
   isTypedCostRejected.value = false
 }
 
 const readTypedCost = (): WishCost | undefined =>
   typedCostText.value.trim()
-    ? parseCost(typedCostText.value, typedCostCurrency.value)
+    ? parseTypedCostIfValid(typedCostText.value, typedCostCurrency.value)
     : { costInMinorUnits: null, costCurrency: typedCostCurrency.value }
 
 const saveChanges = async () => {
   const snapshot = typedCostText.value
   const cost = readTypedCost()
+
   if (!cost) return
 
   typedCostCurrency.value = cost.costCurrency
@@ -36,6 +42,7 @@ const saveChanges = async () => {
   const isAlreadySaved =
     cost.costInMinorUnits === props.cost.costInMinorUnits &&
     cost.costCurrency === props.cost.costCurrency
+
   if (isAlreadySaved) return
 
   try {
@@ -60,8 +67,7 @@ watch(
   (_, [costInMinorUnits, costCurrency]) => {
     const isShowingPreviousCost =
       !hasUnsavedTyping() &&
-      typedCostText.value ===
-        formatOptionalCost({ costInMinorUnits, costCurrency })
+      typedCostText.value === toInputText({ costInMinorUnits, costCurrency })
     if (isShowingPreviousCost) showCost(props.cost)
   }
 )
@@ -82,7 +88,7 @@ const saveTypedCostCurrency = (costCurrency: Currency) => {
   const typedCost = readTypedCost()
   typedCostCurrency.value = costCurrency
   if (typedCost)
-    typedCostText.value = formatOptionalCost({ ...typedCost, costCurrency })
+    typedCostText.value = toInputText({ ...typedCost, costCurrency })
   saveNow()
 }
 
@@ -101,13 +107,14 @@ const currencyOptions = CURRENCIES.map(currency => ({
 <template>
   <div class="min-w-36">
     <div class="flex w-full items-center">
-      <input
+      <UInput
         v-model="typedCostText"
-        type="text"
         inputmode="decimal"
         :aria-label="label"
         :aria-invalid="isTypedCostRejected"
-        class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none"
+        variant="none"
+        class="w-full min-w-0"
+        :ui="{ base: 'px-3 py-2.5 text-default' }"
         @focus="startEditing"
         @input="saveCostWhileTyping"
         @blur="formatAndSaveCost"

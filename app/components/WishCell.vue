@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import type { WishFieldName } from '#shared/types/wish'
+import type { WishCost, WishFieldName } from '#shared/types/wish'
 import { claimStatuses } from '#shared/utils/claims'
 import { capitalize } from 'lodash-es'
 
-const props = defineProps<{
-  type: WishFieldName | 'status'
-  value: string | null
-  label: string
-  save: (value: string | null) => Promise<string | null>
-}>()
-const savedValue = computed(() => props.value ?? '')
+type WishCellProps = { label: string } & (
+  | {
+      type: 'cost'
+      value: WishCost
+      save: (cost: WishCost) => Promise<void>
+    }
+  | {
+      type: WishFieldName | 'status'
+      value: string | null
+      save: (value: string | null) => Promise<string | null>
+    }
+)
+
+const props = defineProps<WishCellProps>()
+const savedValue = computed(() =>
+  props.type === 'cost' ? '' : (props.value ?? '')
+)
 const draftValue = ref(savedValue.value)
 
 const updateDraftIfUnchanged = ({
@@ -25,6 +35,8 @@ const updateDraftIfUnchanged = ({
 }
 
 const saveChanges = async () => {
+  if (props.type === 'cost') return
+
   const snapshot = draftValue.value
   if (snapshot === savedValue.value) return
 
@@ -76,8 +88,14 @@ const statusOptions = claimStatuses.map(
 </script>
 
 <template>
+  <CostCell
+    v-if="props.type === 'cost'"
+    :cost="props.value"
+    :label="label"
+    :save="props.save"
+  />
   <USelect
-    v-if="type === 'status'"
+    v-else-if="type === 'status'"
     v-model="draftValue"
     :items="statusOptions"
     :aria-label="label"
@@ -100,11 +118,12 @@ const statusOptions = claimStatuses.map(
     </template>
   </USelect>
   <div v-else class="flex w-full items-center">
-    <input
+    <UInput
       v-model="draftValue"
-      type="text"
       :aria-label="label"
-      class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none placeholder:text-transparent group-hover:placeholder:text-dimmed focus:placeholder:text-dimmed"
+      variant="none"
+      class="w-full min-w-0"
+      :ui="{ base: 'px-3 py-2.5 text-default' }"
       @focus="startEditing"
       @input="saveAfterTyping"
       @blur="finishEditing"
@@ -112,8 +131,8 @@ const statusOptions = claimStatuses.map(
       @keydown.escape="discardChanges"
     />
     <UButton
-      v-if="type === 'link' && value"
-      :to="value"
+      v-if="props.type === 'link' && props.value"
+      :to="props.value"
       target="_blank"
       rel="noopener noreferrer"
       icon="i-lucide-external-link"

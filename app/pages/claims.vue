@@ -16,10 +16,10 @@ const roleLabels = ({ claims }: ClaimedWish) =>
 const { formatBuyerShare } = useCostConversion()
 
 const describeMyShareOfCost = (wish: ClaimedWish) => {
-  if (!wish.claims.some(({ role }) => role === 'buyer')) return
+  const isBuyer = wish.claims.some(({ role }) => role === 'buyer')
+  if (!isBuyer || !isCostSplit(wish, wish.buyerCount)) return undefined
 
-  const share = formatBuyerShare(wish, wish.buyerCount)
-  return share && `Your share ${share}`
+  return `Your share ${formatBuyerShare(wish, wish.buyerCount)}`
 }
 
 const columns: TableColumn<ClaimedWish>[] = [
@@ -63,6 +63,7 @@ const columns: TableColumn<ClaimedWish>[] = [
 
           <template #cost-cell="{ row }">
             <CostDisplay
+              v-if="hasCost(row.original)"
               :cost="row.original"
               :buyer-share-text="describeMyShareOfCost(row.original)"
             />
