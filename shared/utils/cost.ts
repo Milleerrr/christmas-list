@@ -52,13 +52,16 @@ export function splitCost(
   return Math.ceil(costInMinorUnits / buyerCount)
 }
 
-export function formatCostPerBuyer(
+export function splitBetweenBuyers(
   { costInMinorUnits, costCurrency }: WishCost,
   buyerCount: number
-): string | undefined {
+): { costInMinorUnits: number; costCurrency: Currency } | undefined {
   if (costInMinorUnits === null || buyerCount < 2) return
 
-  return formatCost(splitCost(costInMinorUnits, buyerCount), costCurrency)
+  return {
+    costInMinorUnits: splitCost(costInMinorUnits, buyerCount),
+    costCurrency
+  }
 }
 
 export function convertCost({

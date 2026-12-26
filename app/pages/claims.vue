@@ -13,12 +13,12 @@ const {
 const roleLabels = ({ claims }: ClaimedWish) =>
   claims.map(({ role }) => capitalize(role)).join(', ')
 
-const { formatCostPerBuyerInDisplayCurrency } = useCostInDisplayCurrency()
+const { formatBuyerShare } = useDisplayCost()
 
 const describeMyShareOfCost = (wish: ClaimedWish) => {
   if (!wish.claims.some(({ role }) => role === 'buyer')) return
 
-  const share = formatCostPerBuyerInDisplayCurrency(wish, wish.buyerCount)
+  const share = formatBuyerShare(wish, wish.buyerCount)
   return share && `Your share ${share}`
 }
 

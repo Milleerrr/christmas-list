@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import {
   convertCost,
   formatCost,
-  formatCostPerBuyer,
   parseCost,
+  splitBetweenBuyers,
   splitCost
 } from './cost'
 
@@ -51,13 +51,16 @@ test('splitCost rounds each share up to the next penny', () => {
   expect(splitCost(10000, 3)).toBe(3334)
 })
 
-test('formatCostPerBuyer gives a share only when a Cost is split', () => {
+test('splitBetweenBuyers gives a share only when a Cost is split', () => {
   const cost = { costInMinorUnits: 10000, costCurrency: 'GBP' } as const
 
-  expect(formatCostPerBuyer(cost, 3)).toBe('£33.34')
-  expect(formatCostPerBuyer(cost, 1)).toBeUndefined()
+  expect(splitBetweenBuyers(cost, 3)).toEqual({
+    costInMinorUnits: 3334,
+    costCurrency: 'GBP'
+  })
+  expect(splitBetweenBuyers(cost, 1)).toBeUndefined()
   expect(
-    formatCostPerBuyer({ ...cost, costInMinorUnits: null }, 3)
+    splitBetweenBuyers({ ...cost, costInMinorUnits: null }, 3)
   ).toBeUndefined()
 })
 

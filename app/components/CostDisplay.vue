@@ -3,16 +3,14 @@ import type { WishCost } from '#shared/types/wish'
 
 const props = defineProps<{ cost: WishCost; buyerShareText?: string }>()
 
-const { formatEstimateInDisplayCurrency } = useCostInDisplayCurrency()
+const { formatEstimate } = useDisplayCost()
 
 const originalCostText = computed(() =>
   props.cost.costInMinorUnits === null
     ? undefined
     : formatCost(props.cost.costInMinorUnits, props.cost.costCurrency)
 )
-const estimatedCostText = computed(() =>
-  formatEstimateInDisplayCurrency(props.cost)
-)
+const estimatedCostText = computed(() => formatEstimate(props.cost))
 const originalCostLabel = computed(() => `Listed as ${originalCostText.value}`)
 </script>
 

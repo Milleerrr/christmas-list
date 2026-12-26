@@ -8,10 +8,8 @@ const props = defineProps<{
   save: (cost: WishCost) => Promise<void>
 }>()
 
-const { formatEstimateInDisplayCurrency } = useCostInDisplayCurrency()
-const estimatedCostText = computed(() =>
-  formatEstimateInDisplayCurrency(props.cost)
-)
+const { formatEstimate } = useDisplayCost()
+const estimatedCostText = computed(() => formatEstimate(props.cost))
 
 const formatCostForInput = ({ costInMinorUnits, costCurrency }: WishCost) =>
   costInMinorUnits === null ? '' : formatCost(costInMinorUnits, costCurrency)
