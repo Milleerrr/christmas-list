@@ -1,31 +1,34 @@
 import type { Currency } from '#shared/utils/cost'
 
-const requestedPairs = new Set<string>()
+const requestedCurrencyPairs = new Set<string>()
 
 export const useExchangeRates = () => {
   const { $api } = useNuxtApp()
-  const rates = useState<Record<string, number>>('exchange-rates', () => ({}))
+  const exchangeRates = useState<Record<string, number>>(
+    'exchange-rates',
+    () => ({})
+  )
 
-  const toPair = (from: Currency, to: Currency) => `${from}-${to}`
+  const toCurrencyPairKey = (from: Currency, to: Currency) => `${from}-${to}`
 
-  const fetchRateOnce = async (from: Currency, to: Currency) => {
-    const pair = toPair(from, to)
-    if (requestedPairs.has(pair)) return
+  const fetchExchangeRate = async (from: Currency, to: Currency) => {
+    const currencyPairKey = toCurrencyPairKey(from, to)
+    if (requestedCurrencyPairs.has(currencyPairKey)) return
 
-    requestedPairs.add(pair)
+    requestedCurrencyPairs.add(currencyPairKey)
     try {
       const { rate } = await $api('/api/exchange-rates', {
         query: { from, to }
       })
-      rates.value = { ...rates.value, [pair]: rate }
+      exchangeRates.value = { ...exchangeRates.value, [currencyPairKey]: rate }
     } catch {
-      requestedPairs.delete(pair)
+      requestedCurrencyPairs.delete(currencyPairKey)
     }
   }
 
   return (from: Currency, to: Currency): number | undefined => {
-    const rate = rates.value[toPair(from, to)]
-    if (rate === undefined) void fetchRateOnce(from, to)
-    return rate
+    const exchangeRate = exchangeRates.value[toCurrencyPairKey(from, to)]
+    if (exchangeRate === undefined) void fetchExchangeRate(from, to)
+    return exchangeRate
   }
 }

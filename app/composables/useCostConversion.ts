@@ -3,41 +3,44 @@ import type { Currency } from '#shared/utils/cost'
 
 export const useCostConversion = () => {
   const { selectedCurrency } = useSelectedCurrency()
-  const getRate = useExchangeRates()
+  const getExchangeRate = useExchangeRates()
 
-  const convert = ({ costInMinorUnits, costCurrency }: WishCost) => {
-    const to = selectedCurrency.value
-    if (costInMinorUnits === null || costCurrency === to) return
+  const convertToSelectedCurrency = ({
+    costInMinorUnits,
+    costCurrency
+  }: WishCost) => {
+    const targetCurrency = selectedCurrency.value
+    if (costInMinorUnits === null || costCurrency === targetCurrency) return
 
-    const rate = getRate(costCurrency, to)
-    if (rate === undefined) return
+    const exchangeRate = getExchangeRate(costCurrency, targetCurrency)
+    if (exchangeRate === undefined) return
 
     return {
-      costInMinorUnits: convertCost({ costInMinorUnits, rate }),
-      costCurrency: to
+      costInMinorUnits: convertCost({ costInMinorUnits, rate: exchangeRate }),
+      costCurrency: targetCurrency
     }
   }
 
-  const markAsEstimate = (text: string) => `≈ ${text}`
+  const markAsEstimate = (formattedCost: string) => `≈ ${formattedCost}`
 
-  const formatAsEstimate = (amount: {
+  const formatAsEstimate = (cost: {
     costInMinorUnits: number
     costCurrency: Currency
-  }) => markAsEstimate(formatCost(amount.costInMinorUnits, amount.costCurrency))
+  }) => markAsEstimate(formatCost(cost.costInMinorUnits, cost.costCurrency))
 
   const formatEstimate = (cost: WishCost) => {
-    const converted = convert(cost)
-    return converted && formatAsEstimate(converted)
+    const convertedCost = convertToSelectedCurrency(cost)
+    return convertedCost && formatAsEstimate(convertedCost)
   }
 
   const formatBuyerShare = (cost: WishCost, buyerCount: number) => {
-    const converted = convert(cost)
-    const share = splitBetweenBuyers(converted ?? cost, buyerCount)
-    if (!share) return
+    const convertedCost = convertToSelectedCurrency(cost)
+    const buyerShare = splitBetweenBuyers(convertedCost ?? cost, buyerCount)
+    if (!buyerShare) return
 
-    return converted
-      ? formatAsEstimate(share)
-      : formatCost(share.costInMinorUnits, share.costCurrency)
+    return convertedCost
+      ? formatAsEstimate(buyerShare)
+      : formatCost(buyerShare.costInMinorUnits, buyerShare.costCurrency)
   }
 
   return { formatEstimate, formatBuyerShare }
