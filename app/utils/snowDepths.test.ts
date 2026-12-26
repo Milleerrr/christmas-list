@@ -63,14 +63,41 @@ describe('stretchSnowDepths', () => {
   it('keeps the shape of the snow at a new width', () => {
     const depths = Float32Array.from([0, 0, 8, 8])
 
-    const stretched = stretchSnowDepths(depths, 8)
+    const stretched = stretchSnowDepths({ depths, columns: 8 })
 
     expect(Array.from(stretched)).toEqual([0, 0, 0, 2, 6, 8, 8, 8])
   })
 
   it('starts bare when there was no snow yet', () => {
-    expect(Array.from(stretchSnowDepths(new Float32Array(0), 3))).toEqual([
+    const depths = new Float32Array(0)
+
+    expect(Array.from(stretchSnowDepths({ depths, columns: 3 }))).toEqual([
       0, 0, 0
     ])
+  })
+
+  it('does not blur a brushed patch while the width keeps changing', () => {
+    const original = new Float32Array(75).fill(8)
+    original.fill(0, 30, 40)
+
+    let depths = original
+    for (let columns = 74; columns >= 50; columns--) {
+      depths = stretchSnowDepths({ depths, columns })
+    }
+    depths = stretchSnowDepths({ depths, columns: 75 })
+
+    expect(Array.from(depths)).toEqual(Array.from(original))
+  })
+
+  it('keeps snow that landed between two widths', () => {
+    const narrow = stretchSnowDepths({
+      depths: new Float32Array(20),
+      columns: 10
+    })
+    narrow[5] = 6
+
+    const wide = stretchSnowDepths({ depths: narrow, columns: 20 })
+
+    expect(Math.max(...wide)).toBeGreaterThan(0)
   })
 })

@@ -37,7 +37,10 @@ const MIN_CRYSTAL_RADIUS = 3
 const SPRITE_COUNT = 5
 const SPRITE_SIZE = 64
 const ARM_COUNT = 6
-const SURFACE_LAYERS = 4
+const SURFACE_LAYERS = 6
+const SECONDS_TO_FULL_DEPTH = 20
+const SLOWEST_FALL_SPEED = 30
+const FALL_SPEED_SPREAD = 80
 const SETTLED_SNOW_OPACITY = 0.9
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -176,7 +179,10 @@ const createRandomFlake = (): Flake => {
     y: randomBetween({ min: 0, max: screenHeight }),
     radius: 1 + closeness * 7,
     opacity: 0.4 + closeness * 0.5,
-    fallSpeed: 30 + closeness * 80 + randomBetween({ min: -10, max: 10 }),
+    fallSpeed:
+      SLOWEST_FALL_SPEED +
+      closeness * FALL_SPEED_SPREAD +
+      randomBetween({ min: -10, max: 10 }),
     driftSpeed: randomBetween({ min: -15, max: 15 }),
     swayAngle: randomBetween({ min: 0, max: Math.PI * 2 }),
     swayRate: randomBetween({ min: 0.5, max: 1.5 }),
@@ -210,12 +216,16 @@ const moveFlake = ({ flake, seconds }: { flake: Flake; seconds: number }) => {
   flake.rotation += flake.spinSpeed * seconds
 }
 
+const startNewFall = (flake: Flake) => {
+  flake.x = randomBetween({ min: 0, max: screenWidth })
+  flake.surfacesToPass = randomSurfacesToPass()
+}
+
 const keepFlakeOnScreen = (flake: Flake) => {
   const hasFallenOffBottom = flake.y - flake.radius > screenHeight
   if (hasFallenOffBottom) {
     flake.y = -flake.radius
-    flake.x = randomBetween({ min: 0, max: screenWidth })
-    flake.surfacesToPass = randomSurfacesToPass()
+    startNewFall(flake)
   }
 
   const hasDriftedOffLeft = flake.x < -flake.radius
@@ -238,7 +248,7 @@ const measureSurfaces = () => {
 
     const columns = snowColumnCount(box.width)
     if (surface.depths.length !== columns) {
-      surface.depths = stretchSnowDepths(surface.depths, columns)
+      surface.depths = stretchSnowDepths({ depths: surface.depths, columns })
     }
     if (box.top > 0 && box.top < screenHeight) {
       measured.push({ surface, box })
@@ -249,7 +259,7 @@ const measureSurfaces = () => {
 
 // Enough that a surface fills in about SECONDS_TO_FULL_DEPTH on any screen size.
 const snowPerFlake = () => {
-  const meanFallSpeed = 70
+  const meanFallSpeed = SLOWEST_FALL_SPEED + FALL_SPEED_SPREAD / 2
   const flakesPerPixelPerSecond =
     (FLAKE_COUNT * meanFallSpeed) /
     (screenWidth * screenHeight * SURFACE_LAYERS)
@@ -284,8 +294,7 @@ const settleFlake = ({
     // Back above the screen by the distance it had left to fall, so catching
     // flakes does not make it snow harder higher up.
     flake.y -= screenHeight
-    flake.x = randomBetween({ min: 0, max: screenWidth })
-    flake.surfacesToPass = randomSurfacesToPass()
+    startNewFall(flake)
     return
   }
 }

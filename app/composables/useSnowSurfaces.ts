@@ -8,7 +8,13 @@ export type SnowSurface = {
 const mountedSurfaces = new Map<string, SnowSurface>()
 const depthsOfUnmountedSurfaces = new Map<string, Float32Array>()
 
-const addSnowSurface = (name: string, element: HTMLElement) => {
+const addSnowSurface = ({
+  name,
+  element
+}: {
+  name: string
+  element: HTMLElement
+}) => {
   const depths =
     mountedSurfaces.get(name)?.depths ??
     depthsOfUnmountedSurfaces.get(name) ??
@@ -16,7 +22,13 @@ const addSnowSurface = (name: string, element: HTMLElement) => {
   mountedSurfaces.set(name, { element, depths })
 }
 
-const removeSnowSurface = (name: string, element: HTMLElement) => {
+const removeSnowSurface = ({
+  name,
+  element
+}: {
+  name: string
+  element: HTMLElement
+}) => {
   const surface = mountedSurfaces.get(name)
   // A new page can mount the same surface before the old page unmounts it.
   if (surface?.element !== element) return
