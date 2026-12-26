@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SnowSurface } from '~/composables/useSnowSurfaces'
+import type { LooseFlake } from '~/utils/looseSnow'
 
 type Flake = {
   x: number
@@ -45,6 +46,8 @@ const SETTLED_SNOW_OPACITY = 0.9
 const canvas = ref<HTMLCanvasElement | null>(null)
 const colorMode = useColorMode()
 const { listSnowSurfaces } = useSnowSurfaces()
+const { startBrushing, stopBrushing, takeStrokes } = useSnowBrush()
+let looseFlakes: LooseFlake[] = []
 const flakes: Flake[] = []
 const designs: FlakeDesign[] = []
 let sprites: HTMLCanvasElement[] = []
@@ -325,12 +328,31 @@ const drawSettledSnow = ({
   }
 }
 
+const brushSettledSnow = ({
+  surfaces,
+  seconds
+}: {
+  surfaces: MeasuredSurface[]
+  seconds: number
+}) => {
+  for (const stroke of takeStrokes()) {
+    const speed = swipeSpeed({ stroke, seconds })
+
+    for (const { surface, box } of surfaces) {
+      const { left, top, width } = box
+      const snow = { left, top, width, depths: surface.depths }
+      const cleared = brushSnow({ snow, stroke })
+      addLooseFlakes({ flakes: looseFlakes, cleared, speed })
+    }
+  }
+}
+
 const drawDot = ({
   context,
   flake
 }: {
   context: CanvasRenderingContext2D
-  flake: Flake
+  flake: Pick<Flake, 'x' | 'y' | 'radius'>
 }) => {
   context.beginPath()
   context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2)
@@ -361,6 +383,10 @@ const drawFlakes = (context: CanvasRenderingContext2D) => {
     if (flake.radius < MIN_CRYSTAL_RADIUS) drawDot({ context, flake })
     else drawCrystal({ context, flake })
   }
+  for (const flake of looseFlakes) {
+    context.globalAlpha = flake.opacity
+    drawDot({ context, flake })
+  }
   context.globalAlpha = 1
 }
 
@@ -382,6 +408,12 @@ const animateFrame = (now: number) => {
     settleFlake({ flake, previousY, surfaces })
     keepFlakeOnScreen(flake)
   }
+  brushSettledSnow({ surfaces, seconds })
+  looseFlakes = fallLooseFlakes({
+    flakes: looseFlakes,
+    seconds,
+    screen: { width: screenWidth, height: screenHeight }
+  })
 
   context.clearRect(0, 0, screenWidth, screenHeight)
   context.fillStyle = flakeColour()
@@ -420,6 +452,7 @@ const startSnowfall = () => {
 
   for (let i = 0; i < FLAKE_COUNT; i++) flakes.push(createRandomFlake())
 
+  startBrushing()
   window.addEventListener('resize', fitCanvasToScreen)
   document.addEventListener('visibilitychange', handleVisibilityChange)
   if (!document.hidden) startAnimation()
@@ -427,6 +460,7 @@ const startSnowfall = () => {
 
 const stopSnowfall = () => {
   stopAnimation()
+  stopBrushing()
   window.removeEventListener('resize', fitCanvasToScreen)
   document.removeEventListener('visibilitychange', handleVisibilityChange)
 }
