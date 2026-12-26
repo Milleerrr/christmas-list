@@ -22,9 +22,6 @@ const currencyFromSymbol = (symbol: string): Currency => {
   return currency
 }
 
-// A typed amount such as "45", "£45.50" or "$ 1,200": an optional currency
-// symbol (group 1), then whole units with or without thousands commas and up
-// to two decimal places (group 2).
 const amountPattern = /^([£$€])?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/
 
 const toMinorUnits = (amount: string) =>
