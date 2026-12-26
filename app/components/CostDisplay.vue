@@ -3,12 +3,10 @@ import type { CostAmount } from '#shared/utils/cost'
 
 const props = defineProps<{ cost: CostAmount; buyerShareText?: string }>()
 
-const { formatEstimate } = useCostConversion()
+const { formatConvertedCost } = useCostConversion()
 
-const originalCostText = computed(() =>
-  formatCost(props.cost.costInMinorUnits, props.cost.costCurrency)
-)
-const estimatedCostText = computed(() => formatEstimate(props.cost))
+const originalCostText = computed(() => formatCost(props.cost))
+const estimatedCostText = computed(() => formatConvertedCost(props.cost))
 </script>
 
 <template>

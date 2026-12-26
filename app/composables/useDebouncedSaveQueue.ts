@@ -3,14 +3,14 @@ import { debounce } from 'lodash-es'
 export function useDebouncedSaveQueue(save: () => Promise<void>) {
   let saveQueue = Promise.resolve()
   let isEditingBox = false
-  let hasTypingToSave = false
+  let hasUnsavedInput = false
 
   const saveAfterTypingStops = debounce(() => saveNow(), 1000)
   const saveNow = () => {
     saveAfterTypingStops.cancel()
     saveQueue = saveQueue
       .then(() => {
-        hasTypingToSave = false
+        hasUnsavedInput = false
         return save()
       })
       .then(() => nextTick())
@@ -19,9 +19,12 @@ export function useDebouncedSaveQueue(save: () => Promise<void>) {
   onBeforeUnmount(() => saveAfterTypingStops.flush())
 
   return {
-    saveNow,
+    saveSelection: () => {
+      hasUnsavedInput = true
+      saveNow()
+    },
     saveAfterTyping: () => {
-      hasTypingToSave = true
+      hasUnsavedInput = true
       saveAfterTypingStops()
     },
     startEditing: () => {
@@ -31,11 +34,11 @@ export function useDebouncedSaveQueue(save: () => Promise<void>) {
       isEditingBox = false
       saveNow()
     },
-    discardTyping: () => {
+    discardUnsavedInput: () => {
       saveAfterTypingStops.cancel()
-      hasTypingToSave = false
+      hasUnsavedInput = false
     },
     isEditing: () => isEditingBox,
-    hasUnsavedTyping: () => hasTypingToSave
+    hasUnsavedInput: () => hasUnsavedInput
   }
 }

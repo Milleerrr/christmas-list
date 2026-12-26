@@ -20,12 +20,9 @@ export const useCostConversion = () => {
     }
   }
 
-  const markAsEstimate = (formattedCost: string) => `≈ ${formattedCost}`
+  const formatAsEstimate = (cost: CostAmount) => `≈ ${formatCost(cost)}`
 
-  const formatAsEstimate = (cost: CostAmount) =>
-    markAsEstimate(formatCost(cost.costInMinorUnits, cost.costCurrency))
-
-  const formatEstimate = (cost: CostAmount) => {
+  const formatConvertedCost = (cost: CostAmount) => {
     const convertedCost = convertToSelectedCurrency(cost)
     if (!convertedCost) return undefined
 
@@ -36,10 +33,8 @@ export const useCostConversion = () => {
     const convertedCost = convertToSelectedCurrency(cost)
     const buyerShare = splitBetweenBuyers(convertedCost ?? cost, buyerCount)
 
-    return convertedCost
-      ? formatAsEstimate(buyerShare)
-      : formatCost(buyerShare.costInMinorUnits, buyerShare.costCurrency)
+    return convertedCost ? formatAsEstimate(buyerShare) : formatCost(buyerShare)
   }
 
-  return { formatEstimate, formatBuyerShare }
+  return { formatConvertedCost, formatBuyerShare }
 }

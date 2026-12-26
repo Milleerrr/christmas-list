@@ -30,18 +30,31 @@ describe('parseTypedCostIfValid', () => {
     })
   })
 
-  test.each(['', 'about £40', '-5', '£-5', '45.999', '1,20', '45£'])(
-    'refuses %j',
-    text => {
-      expect(parseTypedCostIfValid(text, 'GBP')).toBeUndefined()
-    }
-  )
+  test.each([
+    '',
+    'about £40',
+    '-5',
+    '£-5',
+    '45.999',
+    '1,20',
+    '45£',
+    '9'.repeat(18),
+    '9'.repeat(400)
+  ])('refuses %j', text => {
+    expect(parseTypedCostIfValid(text, 'GBP')).toBeUndefined()
+  })
 })
 
 test('formatCost writes each currency with its symbol and two decimals', () => {
-  expect(formatCost(4500, 'GBP')).toBe('£45.00')
-  expect(formatCost(4599, 'USD')).toBe('$45.99')
-  expect(formatCost(120000, 'EUR')).toBe('€1,200.00')
+  expect(formatCost({ costInMinorUnits: 4500, costCurrency: 'GBP' })).toBe(
+    '£45.00'
+  )
+  expect(formatCost({ costInMinorUnits: 4599, costCurrency: 'USD' })).toBe(
+    '$45.99'
+  )
+  expect(formatCost({ costInMinorUnits: 120000, costCurrency: 'EUR' })).toBe(
+    '€1,200.00'
+  )
 })
 
 test.each([

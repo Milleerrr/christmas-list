@@ -51,8 +51,7 @@ export function parseTypedCostIfValid(
   const decimalAmount = Number(typedAmount.replaceAll(',', ''))
   const costInMinorUnits = convertDecimalToMinorUnits(decimalAmount)
 
-  if (!Number.isFinite(costInMinorUnits))
-    throw new Error(`Could not read cost amount from ${typedCost}`)
+  if (!Number.isSafeInteger(costInMinorUnits)) return undefined
 
   if (symbol)
     return { costInMinorUnits, costCurrency: currencyFromSymbol(symbol) }
@@ -68,10 +67,10 @@ export const isCostSplit = (
   buyerCount: number
 ): cost is CostAmount => hasCost(cost) && buyerCount > 1
 
-export function formatCost(costInMinorUnits: number, currency: Currency) {
+export function formatCost({ costInMinorUnits, costCurrency }: CostAmount) {
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
-    currency,
+    currency: costCurrency,
     currencyDisplay: 'narrowSymbol'
   }).format(convertMinorUnitsToDecimal(costInMinorUnits))
 }

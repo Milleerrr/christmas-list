@@ -8,13 +8,12 @@ const props = defineProps<{
   save: (cost: WishCost) => Promise<void>
 }>()
 
-const { formatEstimate } = useCostConversion()
+const { formatConvertedCost } = useCostConversion()
 const estimatedCostText = computed(() =>
-  hasCost(props.cost) ? formatEstimate(props.cost) : undefined
+  hasCost(props.cost) ? formatConvertedCost(props.cost) : undefined
 )
 
-const toInputText = (cost: WishCost) =>
-  hasCost(cost) ? formatCost(cost.costInMinorUnits, cost.costCurrency) : ''
+const toInputText = (cost: WishCost) => (hasCost(cost) ? formatCost(cost) : '')
 
 const typedCostText = ref(toInputText(props.cost))
 const typedCostCurrency = ref(props.cost.costCurrency)
@@ -53,20 +52,20 @@ const saveChanges = async () => {
 }
 
 const {
-  saveNow,
+  saveSelection,
   saveAfterTyping,
   startEditing,
   finishEditing,
-  discardTyping,
+  discardUnsavedInput,
   isEditing,
-  hasUnsavedTyping
+  hasUnsavedInput
 } = useDebouncedSaveQueue(saveChanges)
 
 watch(
   () => [props.cost.costInMinorUnits, props.cost.costCurrency] as const,
   (_, [costInMinorUnits, costCurrency]) => {
     const isShowingPreviousCost =
-      !hasUnsavedTyping() &&
+      !hasUnsavedInput() &&
       typedCostText.value === toInputText({ costInMinorUnits, costCurrency })
     if (isShowingPreviousCost) showCost(props.cost)
   }
@@ -89,11 +88,11 @@ const saveTypedCostCurrency = (costCurrency: Currency) => {
   typedCostCurrency.value = costCurrency
   if (typedCost)
     typedCostText.value = toInputText({ ...typedCost, costCurrency })
-  saveNow()
+  saveSelection()
 }
 
 const discardTypedCost = (event: KeyboardEvent) => {
-  discardTyping()
+  discardUnsavedInput()
   showCost(props.cost)
   ;(event.target as HTMLInputElement).blur()
 }

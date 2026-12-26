@@ -33,7 +33,7 @@ The price a **List owner** expects a **Wish** to be, as an amount in Â£, $ or â‚
 _Avoid_: price, value, budget
 
 **Selected currency**:
-The currency a **User** chooses to compare **Cost**s in. A converted amount is an estimate, never saved. A **List owner** sees it beside their **Cost**; everyone else sees it in its place.
+The currency a **User** chooses to compare **Cost**s in. A converted amount is an estimate, never saved. A **List owner** sees it under their **Cost**; everyone else sees it in its place.
 
 **Share**:
 What each **Buyer** owes when several are splitting a **Cost**, rounded up to the next penny. Never shown to the **List owner**.

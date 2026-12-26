@@ -1,7 +1,7 @@
+import type { ExchangeRate } from '#shared/types/currency'
 import type { Currency } from '#shared/utils/cost'
 
-// Rates move slowly and these are only estimates, so one fetch a day will do.
-const exchangeRateMaxAgeMs = 60 * 60 * 24 * 1000
+const exchangeRateMaxAgeMs = exchangeRateMaxAgeSeconds * 1000
 
 const currencyPairsBeingFetched = new Set<string>()
 const exchangeRateRefreshTimers = new Map<
@@ -9,10 +9,7 @@ const exchangeRateRefreshTimers = new Map<
   ReturnType<typeof setTimeout>
 >()
 
-type CachedExchangeRate = {
-  rate: number
-  fetchedAt: number
-}
+type CachedExchangeRate = ExchangeRate & { fetchedAt: number }
 
 const isFreshExchangeRate = (cached: CachedExchangeRate | undefined) =>
   cached !== undefined && Date.now() - cached.fetchedAt < exchangeRateMaxAgeMs
@@ -53,11 +50,11 @@ export const useExchangeRates = () => {
         ...exchangeRates.value,
         [currencyPairKey]: { rate, fetchedAt: Date.now() }
       }
-      scheduleExchangeRateRefresh(from, to)
     } catch {
       // Keep any stale rate so estimates stay on screen after a failed refresh.
     } finally {
       currencyPairsBeingFetched.delete(currencyPairKey)
+      scheduleExchangeRateRefresh(from, to)
     }
   }
 

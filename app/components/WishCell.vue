@@ -54,29 +54,29 @@ const saveChanges = async () => {
 }
 
 const {
-  saveNow,
+  saveSelection,
   saveAfterTyping,
   startEditing,
   finishEditing,
-  discardTyping,
+  discardUnsavedInput,
   isEditing,
-  hasUnsavedTyping
+  hasUnsavedInput
 } = useDebouncedSaveQueue(saveChanges)
 
 watch(savedValue, (value, previous) => {
-  if (!hasUnsavedTyping() && draftValue.value === previous)
+  if (!hasUnsavedInput() && draftValue.value === previous)
     draftValue.value = value
 })
 
 const discardChanges = (event: KeyboardEvent) => {
-  discardTyping()
+  discardUnsavedInput()
   draftValue.value = savedValue.value
   ;(event.target as HTMLInputElement).blur()
 }
 
 const clearAndSaveStatus = () => {
   draftValue.value = ''
-  saveNow()
+  saveSelection()
 }
 
 const statusOptions = claimStatuses.map(
@@ -101,7 +101,7 @@ const statusOptions = claimStatuses.map(
     :aria-label="label"
     variant="none"
     class="w-full"
-    @change="saveNow"
+    @change="saveSelection"
   >
     <template #trailing="{ ui }">
       <UButton
