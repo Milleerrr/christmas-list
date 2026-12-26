@@ -170,13 +170,14 @@ const claimForMe = ({
             {{ list.ownerName }}
           </h1>
 
-          <OwnerWishTable
-            v-if="list.mine"
-            v-snow-surface="`wish-table-${list.id}`"
-            :wishes="list.wishes"
-            :edit="editWish"
-            :add="addWish"
-          />
+          <!-- UTable has no single root element, so the div holds the snow. -->
+          <div v-if="list.mine" v-snow-surface="`wish-table-${list.id}`">
+            <OwnerWishTable
+              :wishes="list.wishes"
+              :edit="editWish"
+              :add="addWish"
+            />
+          </div>
           <ClaimsTable
             v-else
             :list-id="list.id"
