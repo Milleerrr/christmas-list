@@ -5,7 +5,7 @@ import type { WishWithClaims } from '#shared/types/wish'
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 
 const props = defineProps<{
-  listId: string
+  snowName: string
   wishes: WishWithClaims[]
   people: UserSummary[]
   viewerId?: string
@@ -112,7 +112,7 @@ const setSaveStatus = (wish: WishWithClaims) => {
       </div>
     </div>
 
-    <div v-snow-surface="`wish-table-${listId}`">
+    <div v-snow-surface="snowName">
       <UTable
         v-model:row-selection="rowSelection"
         :data="wishes"

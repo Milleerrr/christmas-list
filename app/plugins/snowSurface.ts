@@ -3,12 +3,13 @@ export default defineNuxtPlugin(nuxtApp => {
   const { addSnowSurface, removeSnowSurface } = useSnowSurfaces()
 
   nuxtApp.vueApp.directive<HTMLElement, string>('snow-surface', {
-    mounted: (element, { value }) => addSnowSurface(value, element),
+    mounted: (element, { value: name }) => addSnowSurface({ name, element }),
     updated: (element, { value, oldValue }) => {
       if (value === oldValue) return
-      if (oldValue) removeSnowSurface(oldValue, element)
-      addSnowSurface(value, element)
+      if (oldValue) removeSnowSurface({ name: oldValue, element })
+      addSnowSurface({ name: value, element })
     },
-    unmounted: (element, { value }) => removeSnowSurface(value, element)
+    unmounted: (element, { value: name }) =>
+      removeSnowSurface({ name, element })
   })
 })
