@@ -1,8 +1,8 @@
 import type { WishCost } from '../types/wish'
 
-export const currencies = ['GBP', 'USD', 'EUR'] as const
+export const CURRENCIES = ['GBP', 'USD', 'EUR'] as const
 
-export type Currency = (typeof currencies)[number]
+export type Currency = (typeof CURRENCIES)[number]
 
 export const currencySymbols: Record<Currency, string> = {
   GBP: '£',
@@ -10,36 +10,45 @@ export const currencySymbols: Record<Currency, string> = {
   EUR: '€'
 }
 
-export const maxCostInMinorUnits = 999_999_999
+const currencyFromSymbol = (symbol: string): Currency => {
+  const currency = CURRENCIES.find(
+    candidate => currencySymbols[candidate] === symbol
+  )
+
+  if (!currency) throw new Error(`Unknown currency symbol: ${symbol}`)
+
+  return currency
+}
 
 const amountPattern = /^([£$€])?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/
 
 const toMinorUnits = (amount: string) =>
   Math.round(Number(amount.replaceAll(',', '')) * 100)
 
-const currencyForSymbol = (symbol: string | undefined) =>
-  currencies.find(currency => currencySymbols[currency] === symbol)
-
 export function parseCost(
   text: string,
-  fallbackCurrency: Currency = 'GBP'
+  fallbackCurrency: Currency
 ): { costInMinorUnits: number; costCurrency: Currency } | undefined {
   const match = amountPattern.exec(text.trim())
+
   if (!match) return
 
   const [, symbol, amount] = match
-  const costInMinorUnits = toMinorUnits(amount!)
-  if (costInMinorUnits > maxCostInMinorUnits) return
 
-  const costCurrency = currencyForSymbol(symbol) ?? fallbackCurrency
+  if (amount === undefined) throw new Error('Cost amount is missing')
 
-  return { costInMinorUnits, costCurrency }
+  const costInMinorUnits = toMinorUnits(amount)
+
+  if (!Number.isFinite(costInMinorUnits))
+    throw new Error(`Could not read cost amount from ${text}`)
+
+  if (symbol)
+    return { costInMinorUnits, costCurrency: currencyFromSymbol(symbol) }
+
+  return { costInMinorUnits, costCurrency: fallbackCurrency }
 }
 
-export function formatCost(
-  costInMinorUnits: number,
-  currency: Currency
-): string {
+export function formatCost(costInMinorUnits: number, currency: Currency) {
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency,
@@ -47,10 +56,7 @@ export function formatCost(
   }).format(costInMinorUnits / 100)
 }
 
-export function splitCost(
-  costInMinorUnits: number,
-  buyerCount: number
-): number {
+export function splitCost(costInMinorUnits: number, buyerCount: number) {
   return Math.ceil(costInMinorUnits / buyerCount)
 }
 
@@ -72,6 +78,6 @@ export function convertCost({
 }: {
   costInMinorUnits: number
   rate: number
-}): number {
+}) {
   return Math.round(costInMinorUnits * rate)
 }

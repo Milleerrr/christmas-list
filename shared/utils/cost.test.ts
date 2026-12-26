@@ -14,9 +14,10 @@ describe('parseCost', () => {
     ['$45.99', 4599, 'USD'],
     ['€ 45.5', 4550, 'EUR'],
     ['£1,200.00', 120000, 'GBP'],
-    ['0', 0, 'GBP']
+    ['0', 0, 'GBP'],
+    ['10000000', 1_000_000_000, 'GBP']
   ])('reads %j', (text, costInMinorUnits, costCurrency) => {
-    expect(parseCost(text)).toEqual({ costInMinorUnits, costCurrency })
+    expect(parseCost(text, 'GBP')).toEqual({ costInMinorUnits, costCurrency })
   })
 
   test('an amount with no symbol keeps the given currency', () => {
@@ -26,18 +27,12 @@ describe('parseCost', () => {
     })
   })
 
-  test.each([
-    '',
-    'about £40',
-    '-5',
-    '£-5',
-    '45.999',
-    '1,20',
-    '45£',
-    '10000000'
-  ])('refuses %j', text => {
-    expect(parseCost(text)).toBeUndefined()
-  })
+  test.each(['', 'about £40', '-5', '£-5', '45.999', '1,20', '45£'])(
+    'refuses %j',
+    text => {
+      expect(parseCost(text, 'GBP')).toBeUndefined()
+    }
+  )
 })
 
 test('formatCost writes each currency with its symbol and two decimals', () => {

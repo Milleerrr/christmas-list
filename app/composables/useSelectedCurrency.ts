@@ -5,7 +5,11 @@ const SELECTED_CURRENCY_KEY = 'selected-currency'
 export const useSelectedCurrency = () => {
   const selectedCurrency = useState(SELECTED_CURRENCY_KEY, (): Currency => {
     const saved = localStorage.getItem(SELECTED_CURRENCY_KEY)
-    return currencies.find(currency => currency === saved) ?? 'GBP'
+    if (saved === null) return 'GBP'
+
+    const currency = CURRENCIES.find(candidate => candidate === saved)
+    if (!currency) throw new Error(`Unknown selected currency: ${saved}`)
+    return currency
   })
 
   const setSelectedCurrency = (currency: Currency) => {

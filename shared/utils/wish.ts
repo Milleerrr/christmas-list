@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { currencies, maxCostInMinorUnits } from './cost'
+import { CURRENCIES } from './cost'
 
 const optionalText = (max: number) =>
   z
@@ -26,8 +26,8 @@ const link = z
 const fields = {
   item: z.string().trim().min(1, 'A wish needs a name').max(200),
   link,
-  costInMinorUnits: z.number().int().min(0).max(maxCostInMinorUnits).nullable(),
-  costCurrency: z.enum(currencies, 'Unknown currency'),
+  costInMinorUnits: z.number().int().min(0).nullable(),
+  costCurrency: z.enum(CURRENCIES, 'Unknown currency'),
   notes: optionalText(2000)
 }
 

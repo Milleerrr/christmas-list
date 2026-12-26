@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { currencies, type Currency } from '#shared/utils/cost'
+import { CURRENCIES, type Currency } from '#shared/utils/cost'
 
 const querySchema = z.object({
-  from: z.enum(currencies),
-  to: z.enum(currencies)
+  from: z.enum(CURRENCIES),
+  to: z.enum(CURRENCIES)
 })
 
 // Rates move slowly and these are only estimates, so one fetch a day will do.

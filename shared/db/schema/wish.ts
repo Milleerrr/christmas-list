@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { list } from './list.ts'
 import { claimStatuses } from '../../utils/claims.ts'
-import { currencies } from '../../utils/cost.ts'
+import { CURRENCIES } from '../../utils/cost.ts'
 
 export const wish = sqliteTable(
   'wish',
@@ -17,7 +17,7 @@ export const wish = sqliteTable(
     item: text('item').notNull(),
     link: text('link'),
     costInMinorUnits: integer('cost_in_minor_units'),
-    costCurrency: text('cost_currency', { enum: currencies })
+    costCurrency: text('cost_currency', { enum: CURRENCIES })
       .default('GBP')
       .notNull(),
     notes: text('notes'),

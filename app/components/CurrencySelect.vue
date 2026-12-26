@@ -4,7 +4,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 const { selectedCurrency, setSelectedCurrency } = useSelectedCurrency()
 
 const currencyMenuItems = computed((): DropdownMenuItem[] =>
-  currencies.map(currency => ({
+  CURRENCIES.map(currency => ({
     label: currencySymbols[currency],
     type: 'checkbox',
     checked: currency === selectedCurrency.value,

@@ -102,7 +102,7 @@ const discardTypedCost = (event: KeyboardEvent) => {
   ;(event.target as HTMLInputElement).blur()
 }
 
-const currencyOptions = currencies.map(currency => ({
+const currencyOptions = CURRENCIES.map(currency => ({
   label: currencySymbols[currency],
   value: currency
 }))
@@ -144,7 +144,7 @@ const currencyOptions = currencies.map(currency => ({
       role="alert"
       class="px-3 pb-2 text-xs whitespace-normal text-error"
     >
-      Not saved. Enter an amount from 0 to 9,999,999.99, like 45 or $45.50.
+      Not saved. Enter an amount of 0 or more, like 45 or $45.50.
     </p>
   </div>
 </template>
