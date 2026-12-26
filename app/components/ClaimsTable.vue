@@ -112,75 +112,76 @@ const setSaveStatus = (wish: WishWithClaims) => {
       </div>
     </div>
 
-    <UTable
-      v-model:row-selection="rowSelection"
-      v-snow-surface="`wish-table-${listId}`"
-      :data="wishes"
-      :columns="columns"
-      :get-row-id="(row: WishWithClaims) => row.id"
-      empty="No wishes yet."
-    >
-      <template #select-header="{ table }">
-        <UCheckbox
-          :model-value="
-            table.getIsSomePageRowsSelected()
-              ? 'indeterminate'
-              : table.getIsAllPageRowsSelected()
-          "
-          aria-label="Select all"
-          @update:model-value="
-            (value: boolean | 'indeterminate') =>
-              table.toggleAllPageRowsSelected(!!value)
-          "
-        />
-      </template>
-
-      <template #select-cell="{ row }">
-        <UCheckbox
-          :model-value="row.getIsSelected()"
-          :aria-label="`Select ${row.original.item}`"
-          @update:model-value="
-            (value: boolean | 'indeterminate') => row.toggleSelected(!!value)
-          "
-        />
-      </template>
-
-      <template #status-cell="{ row }">
-        <WishCell
-          type="status"
-          :value="row.original.status"
-          :label="`Status of ${row.original.item}`"
-          :save="setSaveStatus(row.original)"
-        />
-      </template>
-
-      <template
-        v-for="role in roles"
-        :key="role.key"
-        #[`${role.key}-cell`]="{ row }"
+    <div v-snow-surface="`wish-table-${listId}`">
+      <UTable
+        v-model:row-selection="rowSelection"
+        :data="wishes"
+        :columns="columns"
+        :get-row-id="(row: WishWithClaims) => row.id"
+        empty="No wishes yet."
       >
-        <ClaimersCell
-          :value="row.original[role.key]"
-          :people="people"
-          :label="`${role.label} of ${row.original.item}`"
-          :add="
-            (userId: string) =>
-              addClaimer({ wish: row.original, role: role.key, userId })
-          "
-          :remove="
-            (userId: string) =>
-              removeClaimer({ wish: row.original, role: role.key, userId })
-          "
-        />
-      </template>
+        <template #select-header="{ table }">
+          <UCheckbox
+            :model-value="
+              table.getIsSomePageRowsSelected()
+                ? 'indeterminate'
+                : table.getIsAllPageRowsSelected()
+            "
+            aria-label="Select all"
+            @update:model-value="
+              (value: boolean | 'indeterminate') =>
+                table.toggleAllPageRowsSelected(!!value)
+            "
+          />
+        </template>
 
-      <template
-        v-for="field in wishFields"
-        :key="field.key"
-        #[`${field.key}-cell`]="{ row }"
-      >
-        <WishFieldCell :field="field.key" :value="row.original[field.key]" />
-      </template>
-    </UTable>
+        <template #select-cell="{ row }">
+          <UCheckbox
+            :model-value="row.getIsSelected()"
+            :aria-label="`Select ${row.original.item}`"
+            @update:model-value="
+              (value: boolean | 'indeterminate') => row.toggleSelected(!!value)
+            "
+          />
+        </template>
+
+        <template #status-cell="{ row }">
+          <WishCell
+            type="status"
+            :value="row.original.status"
+            :label="`Status of ${row.original.item}`"
+            :save="setSaveStatus(row.original)"
+          />
+        </template>
+
+        <template
+          v-for="role in roles"
+          :key="role.key"
+          #[`${role.key}-cell`]="{ row }"
+        >
+          <ClaimersCell
+            :value="row.original[role.key]"
+            :people="people"
+            :label="`${role.label} of ${row.original.item}`"
+            :add="
+              (userId: string) =>
+                addClaimer({ wish: row.original, role: role.key, userId })
+            "
+            :remove="
+              (userId: string) =>
+                removeClaimer({ wish: row.original, role: role.key, userId })
+            "
+          />
+        </template>
+
+        <template
+          v-for="field in wishFields"
+          :key="field.key"
+          #[`${field.key}-cell`]="{ row }"
+        >
+          <WishFieldCell :field="field.key" :value="row.original[field.key]" />
+        </template>
+      </UTable>
+    </div>
   </div>
 </template>

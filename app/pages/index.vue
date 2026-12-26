@@ -64,10 +64,9 @@ async function createList() {
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
-      <div
+      <OpaqueBackdrop
         v-if="showCreateListAction"
         v-snow-surface="`make-list-alert-${year}`"
-        class="rounded-lg bg-default"
       >
         <UAlert
           title="Make your list"
@@ -85,7 +84,7 @@ async function createList() {
             }
           ]"
         />
-      </div>
+      </OpaqueBackdrop>
 
       <ApiState
         :loading="listsPending"
