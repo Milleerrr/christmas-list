@@ -64,23 +64,24 @@ async function createList() {
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
-      <UAlert
-        v-if="showCreateListAction"
-        title="Make your list"
-        :description="`You have no list for ${year} yet. Make one so people know what you would like, or skip it and just shop for others.`"
-        icon="i-lucide-gift"
-        color="primary"
-        variant="subtle"
-        :actions="[
-          { label: 'Create my list', loading: creating, onClick: createList },
-          {
-            label: 'Skip',
-            color: 'neutral',
-            variant: 'ghost',
-            onClick: dismissCreateListAction
-          }
-        ]"
-      />
+      <OpaqueBackdrop v-if="showCreateListAction">
+        <UAlert
+          title="Make your list"
+          :description="`You have no list for ${year} yet. Make one so people know what you would like, or skip it and just shop for others.`"
+          icon="i-lucide-gift"
+          color="primary"
+          variant="subtle"
+          :actions="[
+            { label: 'Create my list', loading: creating, onClick: createList },
+            {
+              label: 'Skip',
+              color: 'neutral',
+              variant: 'ghost',
+              onClick: dismissCreateListAction
+            }
+          ]"
+        />
+      </OpaqueBackdrop>
 
       <ApiState
         :loading="listsPending"
@@ -95,7 +96,7 @@ async function createList() {
           <li v-for="listSummary in listSummaries" :key="listSummary.id">
             <NuxtLink
               :to="{ path: `/lists/${listSummary.id}`, query: { year } }"
-              class="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+              class="block rounded-lg bg-default focus-visible:outline-2 focus-visible:outline-primary"
             >
               <UCard
                 class="overflow-hidden transition-colors hover:bg-elevated/50"

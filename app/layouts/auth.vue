@@ -3,8 +3,8 @@ const { isSnowOn } = useSnowfall()
 </script>
 
 <template>
-  <div>
-    <SnowfallOverlay v-if="isSnowOn" />
+  <div class="isolate">
+    <SnowCanvas v-if="isSnowOn" />
     <slot />
   </div>
 </template>

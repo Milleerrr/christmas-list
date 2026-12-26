@@ -26,7 +26,7 @@ const items = computed((): NavigationMenuItem[] => [
     :min-size="12"
     :max-size="18"
     :collapsed-size="4"
-    :ui="{ footer: 'border-t border-default' }"
+    :ui="{ root: 'bg-default', footer: 'border-t border-default' }"
   >
     <template #header="{ collapsed }">
       <span v-if="!collapsed" class="font-semibold text-highlighted">

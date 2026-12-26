@@ -328,7 +328,7 @@ onBeforeUnmount(stopSnowfall)
 <template>
   <canvas
     ref="canvas"
-    class="pointer-events-none fixed inset-0 z-50 size-full"
+    class="pointer-events-none fixed inset-0 -z-10 size-full"
     aria-hidden="true"
   />
 </template>
