@@ -3,7 +3,7 @@ import type { WishCost } from '#shared/types/wish'
 
 const props = defineProps<{ cost: WishCost; buyerShareText?: string }>()
 
-const { formatEstimate } = useDisplayCost()
+const { formatEstimate } = useCostConversion()
 
 const originalCostText = computed(() =>
   props.cost.costInMinorUnits === null

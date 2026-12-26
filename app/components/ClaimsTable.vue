@@ -54,7 +54,7 @@ const columns: TableColumn<WishWithClaims>[] = [
   ...roles.map(role => ({ id: role.key, header: role.label }))
 ]
 
-const { formatBuyerShare } = useDisplayCost()
+const { formatBuyerShare } = useCostConversion()
 
 const describeCostPerBuyer = (wish: WishWithClaims) => {
   const share = formatBuyerShare(wish, wish.buyer.length)

@@ -1,27 +1,27 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 
-const { displayCurrency, setDisplayCurrency } = useDisplayCurrency()
+const { selectedCurrency, setSelectedCurrency } = useSelectedCurrency()
 
 const currencyMenuItems = computed((): DropdownMenuItem[] =>
   currencies.map(currency => ({
     label: currencySymbols[currency],
     type: 'checkbox',
-    checked: currency === displayCurrency.value,
-    onSelect: () => setDisplayCurrency(currency)
+    checked: currency === selectedCurrency.value,
+    onSelect: () => setSelectedCurrency(currency)
   }))
 )
 
-const displayCurrencySymbol = computed(
-  () => currencySymbols[displayCurrency.value]
+const selectedCurrencySymbol = computed(
+  () => currencySymbols[selectedCurrency.value]
 )
 </script>
 
 <template>
   <UDropdownMenu :items="currencyMenuItems" :content="{ align: 'end' }">
     <UButton
-      :label="displayCurrencySymbol"
-      :aria-label="`Display currency: ${displayCurrencySymbol}`"
+      :label="selectedCurrencySymbol"
+      :aria-label="`Selected currency: ${selectedCurrencySymbol}`"
       trailing-icon="i-lucide-chevron-down"
       color="neutral"
       variant="ghost"

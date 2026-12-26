@@ -1,11 +1,11 @@
 import type { WishCost } from '#shared/types/wish'
 
-export const useDisplayCost = () => {
-  const { displayCurrency } = useDisplayCurrency()
+export const useCostConversion = () => {
+  const { selectedCurrency } = useSelectedCurrency()
   const getRate = useExchangeRates()
 
   const convert = ({ costInMinorUnits, costCurrency }: WishCost) => {
-    const to = displayCurrency.value
+    const to = selectedCurrency.value
     if (costInMinorUnits === null || costCurrency === to) return
 
     const rate = getRate(costCurrency, to)
