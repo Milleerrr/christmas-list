@@ -8,6 +8,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['{server,shared}/**/*.test.ts']
+    include: ['{app,server,shared}/**/*.test.ts']
   }
 })

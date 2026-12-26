@@ -120,7 +120,7 @@ async function onSubmit({ data }: FormSubmitEvent<Schema>) {
 <template>
   <UMain>
     <UContainer class="flex justify-center py-10">
-      <UPageCard class="w-full max-w-md">
+      <UPageCard v-snow-surface="'login-box'" class="w-full max-w-md">
         <UAuthForm
           :key="isSignUp ? 'sign-up' : 'sign-in'"
           :schema="schema"

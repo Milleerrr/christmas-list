@@ -8,6 +8,7 @@ const showApiErrorToast = useApiErrorToast()
 const { $api } = useNuxtApp()
 
 const id = computed(() => String(route.params.id))
+const tableSnowName = computed(() => `wish-table-${id.value}`)
 const {
   data: list,
   pending,
@@ -170,14 +171,17 @@ const claimForMe = ({
             {{ list.ownerName }}
           </h1>
 
-          <OwnerWishTable
-            v-if="list.mine"
-            :wishes="list.wishes"
-            :edit="editWish"
-            :add="addWish"
-          />
+          <!-- UTable has no single root element, so the div holds the snow. -->
+          <div v-if="list.mine" v-snow-surface="tableSnowName">
+            <OwnerWishTable
+              :wishes="list.wishes"
+              :edit="editWish"
+              :add="addWish"
+            />
+          </div>
           <ClaimsTable
             v-else
+            :snow-name="tableSnowName"
             :wishes="list.wishes"
             :people="eligibleClaimers ?? []"
             :viewer-id="session?.user.id"

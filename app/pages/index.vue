@@ -64,7 +64,10 @@ async function createList() {
     </UContainer>
 
     <UContainer class="flex flex-col gap-6 pb-10">
-      <OpaqueBackdrop v-if="showCreateListAction">
+      <OpaqueBackdrop
+        v-if="showCreateListAction"
+        v-snow-surface="`make-list-alert-${year}`"
+      >
         <UAlert
           title="Make your list"
           :description="`You have no list for ${year} yet. Make one so people know what you would like, or skip it and just shop for others.`"
@@ -99,6 +102,7 @@ async function createList() {
               class="block rounded-lg bg-default focus-visible:outline-2 focus-visible:outline-primary"
             >
               <UCard
+                v-snow-surface="`list-card-${listSummary.id}`"
                 class="overflow-hidden transition-colors hover:bg-elevated/50"
                 :ui="{ body: 'p-0 sm:p-0' }"
               >

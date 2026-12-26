@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { SnowSurface } from '~/composables/useSnowSurfaces'
+
 type Flake = {
   x: number
   y: number
@@ -12,7 +14,11 @@ type Flake = {
   rotation: number
   spinSpeed: number
   spriteIndex: number
+  /** Surfaces it falls past before it settles, so lower rows get snow too. */
+  surfacesToPass: number
 }
+
+type MeasuredSurface = { surface: SnowSurface; box: DOMRect }
 
 type Branch = {
   position: number
@@ -30,9 +36,15 @@ const MIN_CRYSTAL_RADIUS = 3
 const SPRITE_COUNT = 5
 const SPRITE_SIZE = 64
 const ARM_COUNT = 6
+const SURFACE_LAYERS = 6
+const SECONDS_TO_FULL_DEPTH = 20
+const SLOWEST_FALL_SPEED = 30
+const FALL_SPEED_SPREAD = 80
+const SETTLED_SNOW_OPACITY = 0.9
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const colorMode = useColorMode()
+const { listSnowSurfaces } = useSnowSurfaces()
 const flakes: Flake[] = []
 const designs: FlakeDesign[] = []
 let sprites: HTMLCanvasElement[] = []
@@ -154,6 +166,8 @@ const createSprites = () => {
   sprites = designs.map(createSprite)
 }
 
+const randomSurfacesToPass = () => Math.floor(Math.random() * SURFACE_LAYERS)
+
 const createRandomFlake = (): Flake => {
   const closeness = Math.random()
 
@@ -162,14 +176,18 @@ const createRandomFlake = (): Flake => {
     y: randomBetween({ min: 0, max: screenHeight }),
     radius: 1 + closeness * 7,
     opacity: 0.4 + closeness * 0.5,
-    fallSpeed: 30 + closeness * 80 + randomBetween({ min: -10, max: 10 }),
+    fallSpeed:
+      SLOWEST_FALL_SPEED +
+      closeness * FALL_SPEED_SPREAD +
+      randomBetween({ min: -10, max: 10 }),
     driftSpeed: randomBetween({ min: -15, max: 15 }),
     swayAngle: randomBetween({ min: 0, max: Math.PI * 2 }),
     swayRate: randomBetween({ min: 0.5, max: 1.5 }),
     swayStrength: randomBetween({ min: 10, max: 30 }),
     rotation: randomBetween({ min: 0, max: Math.PI * 2 }),
     spinSpeed: randomBetween({ min: -1, max: 1 }),
-    spriteIndex: Math.floor(Math.random() * SPRITE_COUNT)
+    spriteIndex: Math.floor(Math.random() * SPRITE_COUNT),
+    surfacesToPass: randomSurfacesToPass()
   }
 }
 
@@ -195,11 +213,16 @@ const moveFlake = ({ flake, seconds }: { flake: Flake; seconds: number }) => {
   flake.rotation += flake.spinSpeed * seconds
 }
 
+const startNewFall = (flake: Flake) => {
+  flake.x = randomBetween({ min: 0, max: screenWidth })
+  flake.surfacesToPass = randomSurfacesToPass()
+}
+
 const keepFlakeOnScreen = (flake: Flake) => {
   const hasFallenOffBottom = flake.y - flake.radius > screenHeight
   if (hasFallenOffBottom) {
     flake.y = -flake.radius
-    flake.x = randomBetween({ min: 0, max: screenWidth })
+    startNewFall(flake)
   }
 
   const hasDriftedOffLeft = flake.x < -flake.radius
@@ -210,6 +233,95 @@ const keepFlakeOnScreen = (flake: Flake) => {
   const hasDriftedOffRight = flake.x > screenWidth + flake.radius
   if (hasDriftedOffRight) {
     flake.x = -flake.radius
+  }
+}
+
+const measureSurfaces = () => {
+  const measured: MeasuredSurface[] = []
+
+  for (const surface of listSnowSurfaces()) {
+    const box = surface.element.getBoundingClientRect()
+    if (box.width === 0) continue
+
+    const columns = snowColumnCount(box.width)
+    if (surface.depths.length !== columns) {
+      surface.depths = stretchSnowDepths({ depths: surface.depths, columns })
+    }
+    if (box.top > 0 && box.top < screenHeight) {
+      measured.push({ surface, box })
+    }
+  }
+  return measured
+}
+
+// Enough that a surface fills in about SECONDS_TO_FULL_DEPTH on any screen size.
+const snowPerFlake = () => {
+  const meanFallSpeed = SLOWEST_FALL_SPEED + FALL_SPEED_SPREAD / 2
+  const flakesPerPixelPerSecond =
+    (FLAKE_COUNT * meanFallSpeed) /
+    (screenWidth * screenHeight * SURFACE_LAYERS)
+  return MAX_SNOW_DEPTH / SECONDS_TO_FULL_DEPTH / flakesPerPixelPerSecond
+}
+
+const settleFlake = ({
+  flake,
+  previousY,
+  surfaces
+}: {
+  flake: Flake
+  previousY: number
+  surfaces: MeasuredSurface[]
+}) => {
+  for (const { surface, box } of surfaces) {
+    const hasCrossedTopEdge = previousY < box.top && flake.y >= box.top
+    if (!hasCrossedTopEdge) continue
+    if (flake.x < box.left || flake.x >= box.right) continue
+
+    if (flake.surfacesToPass > 0) {
+      flake.surfacesToPass--
+      continue
+    }
+
+    const { depths } = surface
+    const column = Math.floor(
+      ((flake.x - box.left) / box.width) * depths.length
+    )
+    addSnow({ depths, column, volume: snowPerFlake() })
+
+    // Back above the screen by the distance it had left to fall, so catching
+    // flakes does not make it snow harder higher up.
+    flake.y -= screenHeight
+    startNewFall(flake)
+    return
+  }
+}
+
+const drawSettledSnow = ({
+  context,
+  surfaces
+}: {
+  context: CanvasRenderingContext2D
+  surfaces: MeasuredSurface[]
+}) => {
+  context.globalAlpha = SETTLED_SNOW_OPACITY
+
+  for (const { surface, box } of surfaces) {
+    const columnWidth = box.width / surface.depths.length
+    // Reaches just under the element, which hides it, so no seam shows.
+    const base = box.top + 1
+
+    context.beginPath()
+    context.moveTo(box.left, base)
+    context.lineTo(box.left, box.top)
+    surface.depths.forEach((depth, column) => {
+      const fromLeft = (column + 0.5) * columnWidth
+      // Thins towards the ends, to sit on rounded corners.
+      const height = Math.min(depth, fromLeft, box.width - fromLeft)
+      context.lineTo(box.left + fromLeft, box.top - height)
+    })
+    context.lineTo(box.right, box.top)
+    context.lineTo(box.right, base)
+    context.fill()
   }
 }
 
@@ -244,9 +356,6 @@ const drawCrystal = ({
 }
 
 const drawFlakes = (context: CanvasRenderingContext2D) => {
-  context.clearRect(0, 0, screenWidth, screenHeight)
-  context.fillStyle = flakeColour()
-
   for (const flake of flakes) {
     context.globalAlpha = flake.opacity
     if (flake.radius < MIN_CRYSTAL_RADIUS) drawDot({ context, flake })
@@ -265,10 +374,18 @@ const animateFrame = (now: number) => {
   if (!context) return
   const seconds = secondsSinceLastFrame(now)
 
+  const surfaces = measureSurfaces()
+
   for (const flake of flakes) {
+    const previousY = flake.y
     moveFlake({ flake, seconds })
+    settleFlake({ flake, previousY, surfaces })
     keepFlakeOnScreen(flake)
   }
+
+  context.clearRect(0, 0, screenWidth, screenHeight)
+  context.fillStyle = flakeColour()
+  drawSettledSnow({ context, surfaces })
   drawFlakes(context)
 
   animationFrameId = requestAnimationFrame(animateFrame)

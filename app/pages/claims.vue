@@ -32,34 +32,39 @@ const columns: TableColumn<ClaimedWish>[] = [
         :error
         error-title="Could not load your claimed wishes"
       >
-        <UTable
-          :data="claimedWishes"
-          :columns="columns"
-          :get-row-id="(row: ClaimedWish) => row.id"
-          :empty="`You haven't claimed any wishes for ${year} yet.`"
-        >
-          <template #item-cell="{ row }">
-            <WishFieldCell field="item" :value="row.original.item" />
-          </template>
+        <div v-snow-surface="`youre-getting-table-${year}`">
+          <UTable
+            :data="claimedWishes"
+            :columns="columns"
+            :get-row-id="(row: ClaimedWish) => row.id"
+            :empty="`You haven't claimed any wishes for ${year} yet.`"
+          >
+            <template #item-cell="{ row }">
+              <WishFieldCell field="item" :value="row.original.item" />
+            </template>
 
-          <template #owner-cell="{ row }">
-            <ULink
-              :to="{ path: `/lists/${row.original.list.id}`, query: { year } }"
-              :title="row.original.list.owner.name"
-              class="block truncate text-primary underline"
-            >
-              {{ row.original.list.owner.name }}
-            </ULink>
-          </template>
+            <template #owner-cell="{ row }">
+              <ULink
+                :to="{
+                  path: `/lists/${row.original.list.id}`,
+                  query: { year }
+                }"
+                :title="row.original.list.owner.name"
+                class="block truncate text-primary underline"
+              >
+                {{ row.original.list.owner.name }}
+              </ULink>
+            </template>
 
-          <template #cost-cell="{ row }">
-            <WishFieldCell field="cost" :value="row.original.cost" />
-          </template>
+            <template #cost-cell="{ row }">
+              <WishFieldCell field="cost" :value="row.original.cost" />
+            </template>
 
-          <template #status-cell="{ row }">
-            {{ capitalize(row.original.status ?? 'claimed') }}
-          </template>
-        </UTable>
+            <template #status-cell="{ row }">
+              {{ capitalize(row.original.status ?? 'claimed') }}
+            </template>
+          </UTable>
+        </div>
       </ApiState>
     </UContainer>
   </UMain>
