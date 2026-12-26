@@ -1,4 +1,4 @@
-import type { ClearedSnow, Point } from './snow-brush'
+import type { BrushStroke, ClearedSnow, Point } from './snowBrush'
 
 export type LooseFlake = Point & {
   radius: number
@@ -19,16 +19,28 @@ const MAX_SWIPE_SPEED = 120
 const clampSwipe = (speed: number) =>
   Math.min(MAX_SWIPE_SPEED, Math.max(-MAX_SWIPE_SPEED, speed * SWIPE_CARRY))
 
+/** How fast the brush moved, for a stroke made over one frame. */
+export function swipeSpeed({
+  stroke: { from, to },
+  seconds
+}: {
+  stroke: BrushStroke
+  seconds: number
+}): Point {
+  if (seconds <= 0) return { x: 0, y: 0 }
+  return { x: (to.x - from.x) / seconds, y: (to.y - from.y) / seconds }
+}
+
 /** Adds flakes for brushed snow, moving with the swipe that brushed it. */
 export function addLooseFlakes({
   flakes,
   cleared,
-  swipeSpeed,
+  speed,
   random = Math.random
 }: {
   flakes: LooseFlake[]
   cleared: ClearedSnow[]
-  swipeSpeed: Point
+  speed: Point
   random?: () => number
 }) {
   for (const { x, y, depth, width } of cleared) {
@@ -40,8 +52,8 @@ export function addLooseFlakes({
       y,
       radius: 1 + random() * 1.5,
       opacity: 0.6 + random() * 0.3,
-      speedX: clampSwipe(swipeSpeed.x) + (random() - 0.5) * 40,
-      speedY: clampSwipe(swipeSpeed.y) - random() * 30
+      speedX: clampSwipe(speed.x) + (random() - 0.5) * 40,
+      speedY: clampSwipe(speed.y) - random() * 30
     })
   }
 }

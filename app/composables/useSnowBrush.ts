@@ -1,4 +1,4 @@
-import type { BrushStroke, Point } from '#shared/utils/snow-brush'
+import type { BrushStroke, Point } from '~/utils/snowBrush'
 
 const MOUSE_RADIUS = 6
 const FINGER_RADIUS = 14
@@ -6,6 +6,11 @@ const FINGER_RADIUS = 14
 const GESTURE_DISTANCE = 8
 
 type Finger = { start: Point; last: Point; isSwipe: boolean | null }
+
+const positionOf = ({ clientX, clientY }: MouseEvent | Touch): Point => ({
+  x: clientX,
+  y: clientY
+})
 
 /**
  * Follows the mouse and fingers, and collects the path they take between
@@ -15,12 +20,21 @@ export const useSnowBrush = () => {
   let strokes: BrushStroke[] = []
   let lastMouse: Point | null = null
   const fingers = new Map<number, Finger>()
+  // A pen sends touch events too, and must not brush a second time as a finger.
+  let isPenDown = false
+
+  const trackFinger = (id: number, at: Point) =>
+    fingers.set(id, { start: at, last: at, isSwipe: null })
+
+  const handlePointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'pen') isPenDown = true
+  }
 
   const handlePointerMove = (event: PointerEvent) => {
     // Fingers are followed by touch events, which keep coming while scrolling.
     if (event.pointerType === 'touch') return
 
-    const to = { x: event.clientX, y: event.clientY }
+    const to = positionOf(event)
     strokes.push({ from: lastMouse ?? to, to, radius: MOUSE_RADIUS })
     lastMouse = to
   }
@@ -30,11 +44,13 @@ export const useSnowBrush = () => {
   }
 
   const handleTouchMove = (event: TouchEvent) => {
+    if (isPenDown) return
+
     for (const touch of event.changedTouches) {
-      const to = { x: touch.clientX, y: touch.clientY }
+      const to = positionOf(touch)
       const finger = fingers.get(touch.identifier)
       if (!finger) {
-        fingers.set(touch.identifier, { start: to, last: to, isSwipe: null })
+        trackFinger(touch.identifier, to)
         continue
       }
 
@@ -54,17 +70,18 @@ export const useSnowBrush = () => {
 
   const handleTouchStart = (event: TouchEvent) => {
     for (const touch of event.changedTouches) {
-      const at = { x: touch.clientX, y: touch.clientY }
-      fingers.set(touch.identifier, { start: at, last: at, isSwipe: null })
+      trackFinger(touch.identifier, positionOf(touch))
     }
   }
 
   const handleTouchEnd = (event: TouchEvent) => {
     for (const touch of event.changedTouches) fingers.delete(touch.identifier)
+    if (event.touches.length === 0) isPenDown = false
   }
 
   const startBrushing = () => {
     const options = { passive: true }
+    window.addEventListener('pointerdown', handlePointerDown, options)
     window.addEventListener('pointermove', handlePointerMove, options)
     window.addEventListener('touchstart', handleTouchStart, options)
     window.addEventListener('touchmove', handleTouchMove, options)
@@ -74,6 +91,7 @@ export const useSnowBrush = () => {
   }
 
   const stopBrushing = () => {
+    window.removeEventListener('pointerdown', handlePointerDown)
     window.removeEventListener('pointermove', handlePointerMove)
     window.removeEventListener('touchstart', handleTouchStart)
     window.removeEventListener('touchmove', handleTouchMove)
@@ -82,6 +100,7 @@ export const useSnowBrush = () => {
     document.documentElement.removeEventListener('pointerleave', forgetMouse)
     takeStrokes()
     fingers.clear()
+    isPenDown = false
     forgetMouse()
   }
 

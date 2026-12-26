@@ -4,7 +4,7 @@ import {
   fallLooseFlakes,
   MAX_LOOSE_FLAKES,
   type LooseFlake
-} from './loose-snow'
+} from './looseSnow'
 
 const screen = { width: 400, height: 300 }
 const patch = { x: 100, y: 100, depth: 8, width: 4 }
@@ -15,7 +15,7 @@ test('brushed snow moves with the swipe', () => {
   addLooseFlakes({
     flakes,
     cleared: [patch],
-    swipeSpeed: { x: 400, y: 0 },
+    speed: { x: 400, y: 0 },
     random: () => 0.5
   })
 
@@ -29,7 +29,7 @@ test('only so many loose flakes exist at once', () => {
   addLooseFlakes({
     flakes,
     cleared: Array.from({ length: 1000 }, () => patch),
-    swipeSpeed: { x: 0, y: 0 },
+    speed: { x: 0, y: 0 },
     random: () => 0
   })
 

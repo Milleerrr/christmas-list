@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SnowSurface } from '~/composables/useSnowSurfaces'
-import type { LooseFlake } from '#shared/utils/loose-snow'
+import type { LooseFlake } from '~/utils/looseSnow'
 
 type Flake = {
   x: number
@@ -327,19 +327,13 @@ const brushSettledSnow = ({
   seconds: number
 }) => {
   for (const stroke of takeStrokes()) {
-    const swipeSpeed =
-      seconds > 0
-        ? {
-            x: (stroke.to.x - stroke.from.x) / seconds,
-            y: (stroke.to.y - stroke.from.y) / seconds
-          }
-        : { x: 0, y: 0 }
+    const speed = swipeSpeed({ stroke, seconds })
 
     for (const { surface, box } of surfaces) {
       const { left, top, width } = box
       const snow = { left, top, width, depths: surface.depths }
       const cleared = brushSnow({ snow, stroke })
-      addLooseFlakes({ flakes: looseFlakes, cleared, swipeSpeed })
+      addLooseFlakes({ flakes: looseFlakes, cleared, speed })
     }
   }
 }

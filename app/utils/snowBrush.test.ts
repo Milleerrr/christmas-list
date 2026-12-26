@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { brushSnow } from './snow-brush'
+import { brushSnow } from './snowBrush'
 
 /** A 100px wide surface at y 200, with 6px of snow in 4px columns. */
 const snowySurface = () => ({

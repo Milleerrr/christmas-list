@@ -49,12 +49,11 @@ const touchesColumn = ({
   top: number
   bottom: number
 }) => {
-  const crossesColumn =
+  const crossingY =
     from.x !== to.x && (x - from.x) * (x - to.x) <= 0
       ? from.y + ((to.y - from.y) * (x - from.x)) / (to.x - from.x)
       : null
-  if (crossesColumn !== null && crossesColumn >= top && crossesColumn <= bottom)
-    return true
+  if (crossingY !== null && crossingY >= top && crossingY <= bottom) return true
 
   // The paths don't cross, so the closest points include one of the four ends.
   const distanceToColumn = (end: Point) =>
