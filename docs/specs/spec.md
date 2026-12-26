@@ -113,7 +113,7 @@ Cover at least:
 - Guest or public pages. A link while signed out leads to login.
 - An inbox, toasts-as-a-feed, or email when a wish is added, joined, ordered, delivered, or removed. The email verification code and password reset are the only emails.
 - Pasting an Apple Notes or WhatsApp dump to create wishes.
-- Photos, currency conversion, and comments beyond the claim note.
+- Photos and comments beyond the claim note.
 - An archive or trash view for the list owner.
 - Treating quantity as a number of seats.
 - An exclusive lock that blocks a second claimer until the first releases.

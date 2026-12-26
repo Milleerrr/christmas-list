@@ -5,11 +5,7 @@ const props = defineProps<{ cost: WishCost; buyerShareText?: string }>()
 
 const { formatEstimate } = useCostConversion()
 
-const originalCostText = computed(() =>
-  props.cost.costInMinorUnits === null
-    ? undefined
-    : formatCost(props.cost.costInMinorUnits, props.cost.costCurrency)
-)
+const originalCostText = computed(() => formatOptionalCost(props.cost))
 const estimatedCostText = computed(() => formatEstimate(props.cost))
 const originalCostLabel = computed(() => `Listed as ${originalCostText.value}`)
 </script>

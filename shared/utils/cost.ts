@@ -10,6 +10,8 @@ export const currencySymbols: Record<Currency, string> = {
   EUR: '€'
 }
 
+export type CostAmount = { costInMinorUnits: number; costCurrency: Currency }
+
 const currencyFromSymbol = (symbol: string): Currency => {
   const currency = CURRENCIES.find(
     candidate => currencySymbols[candidate] === symbol
@@ -28,7 +30,7 @@ const toMinorUnits = (amount: string) =>
 export function parseCost(
   text: string,
   fallbackCurrency: Currency
-): { costInMinorUnits: number; costCurrency: Currency } | undefined {
+): CostAmount | undefined {
   const match = amountPattern.exec(text.trim())
 
   if (!match) return
@@ -56,6 +58,15 @@ export function formatCost(costInMinorUnits: number, currency: Currency) {
   }).format(costInMinorUnits / 100)
 }
 
+export function formatOptionalCost({
+  costInMinorUnits,
+  costCurrency
+}: WishCost) {
+  return costInMinorUnits === null
+    ? ''
+    : formatCost(costInMinorUnits, costCurrency)
+}
+
 export function splitCost(costInMinorUnits: number, buyerCount: number) {
   return Math.ceil(costInMinorUnits / buyerCount)
 }
@@ -63,7 +74,7 @@ export function splitCost(costInMinorUnits: number, buyerCount: number) {
 export function splitBetweenBuyers(
   { costInMinorUnits, costCurrency }: WishCost,
   buyerCount: number
-): { costInMinorUnits: number; costCurrency: Currency } | undefined {
+): CostAmount | undefined {
   if (costInMinorUnits === null || buyerCount < 2) return
 
   return {

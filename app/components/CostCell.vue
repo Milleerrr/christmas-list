@@ -11,46 +11,27 @@ const props = defineProps<{
 const { formatEstimate } = useCostConversion()
 const estimatedCostText = computed(() => formatEstimate(props.cost))
 
-const formatCostForInput = ({ costInMinorUnits, costCurrency }: WishCost) =>
-  costInMinorUnits === null ? '' : formatCost(costInMinorUnits, costCurrency)
-
-const typedCostText = ref(formatCostForInput(props.cost))
-const selectedCurrency = ref(props.cost.costCurrency)
+const typedCostText = ref(formatOptionalCost(props.cost))
+const typedCostCurrency = ref(props.cost.costCurrency)
 const isTypedCostRejected = ref(false)
 
-let hasUnsavedTyping = false
-
 const showCost = (cost: WishCost) => {
-  typedCostText.value = formatCostForInput(cost)
-  selectedCurrency.value = cost.costCurrency
+  typedCostText.value = formatOptionalCost(cost)
+  typedCostCurrency.value = cost.costCurrency
   isTypedCostRejected.value = false
 }
 
 const readTypedCost = (): WishCost | undefined =>
   typedCostText.value.trim()
-    ? parseCost(typedCostText.value, selectedCurrency.value)
-    : { costInMinorUnits: null, costCurrency: selectedCurrency.value }
-
-watch(
-  () => [props.cost.costInMinorUnits, props.cost.costCurrency] as const,
-  (_, [costInMinorUnits, costCurrency]) => {
-    const isShowingPreviousCost =
-      !hasUnsavedTyping &&
-      typedCostText.value ===
-        formatCostForInput({ costInMinorUnits, costCurrency })
-    if (isShowingPreviousCost) showCost(props.cost)
-  }
-)
+    ? parseCost(typedCostText.value, typedCostCurrency.value)
+    : { costInMinorUnits: null, costCurrency: typedCostCurrency.value }
 
 const saveChanges = async () => {
-  hasUnsavedTyping = false
-
   const snapshot = typedCostText.value
-  const cost = readTypedCost() ?? {
-    costInMinorUnits: props.cost.costInMinorUnits,
-    costCurrency: selectedCurrency.value
-  }
-  selectedCurrency.value = cost.costCurrency
+  const cost = readTypedCost()
+  if (!cost) return
+
+  typedCostCurrency.value = cost.costCurrency
 
   const isAlreadySaved =
     cost.costInMinorUnits === props.cost.costInMinorUnits &&
@@ -60,37 +41,53 @@ const saveChanges = async () => {
   try {
     await props.save(cost)
   } catch {
-    if (typedCostText.value === snapshot) showCost(props.cost)
+    if (!isEditing() && typedCostText.value === snapshot) showCost(props.cost)
   }
 }
 
-const { saveAfterTypingStops, saveNow, cancelPendingSave } =
-  useDebouncedSaveQueue(saveChanges)
+const {
+  saveNow,
+  saveAfterTyping,
+  startEditing,
+  finishEditing,
+  discardTyping,
+  isEditing,
+  hasUnsavedTyping
+} = useDebouncedSaveQueue(saveChanges)
 
-const saveWhileTyping = () => {
-  hasUnsavedTyping = true
+watch(
+  () => [props.cost.costInMinorUnits, props.cost.costCurrency] as const,
+  (_, [costInMinorUnits, costCurrency]) => {
+    const isShowingPreviousCost =
+      !hasUnsavedTyping() &&
+      typedCostText.value ===
+        formatOptionalCost({ costInMinorUnits, costCurrency })
+    if (isShowingPreviousCost) showCost(props.cost)
+  }
+)
+
+const saveCostWhileTyping = () => {
   isTypedCostRejected.value = false
-  saveAfterTypingStops()
+  saveAfterTyping()
 }
 
-const finishEditing = () => {
+const formatAndSaveCost = () => {
   const typedCost = readTypedCost()
   if (typedCost) showCost(typedCost)
   else isTypedCostRejected.value = true
-  saveNow()
+  finishEditing()
 }
 
-const saveSelectedCurrency = (costCurrency: Currency) => {
+const saveTypedCostCurrency = (costCurrency: Currency) => {
   const typedCost = readTypedCost()
-  selectedCurrency.value = costCurrency
+  typedCostCurrency.value = costCurrency
   if (typedCost)
-    typedCostText.value = formatCostForInput({ ...typedCost, costCurrency })
+    typedCostText.value = formatOptionalCost({ ...typedCost, costCurrency })
   saveNow()
 }
 
 const discardTypedCost = (event: KeyboardEvent) => {
-  cancelPendingSave()
-  hasUnsavedTyping = false
+  discardTyping()
   showCost(props.cost)
   ;(event.target as HTMLInputElement).blur()
 }
@@ -111,19 +108,20 @@ const currencyOptions = CURRENCIES.map(currency => ({
         :aria-label="label"
         :aria-invalid="isTypedCostRejected"
         class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none"
-        @input="saveWhileTyping"
-        @blur="finishEditing"
+        @focus="startEditing"
+        @input="saveCostWhileTyping"
+        @blur="formatAndSaveCost"
         @keydown.enter="($event.target as HTMLInputElement).blur()"
         @keydown.escape="discardTypedCost"
       />
       <USelect
-        :model-value="selectedCurrency"
+        :model-value="typedCostCurrency"
         :items="currencyOptions"
         :aria-label="`Currency of ${label}`"
         variant="none"
         size="sm"
         class="me-1 w-14 shrink-0"
-        @update:model-value="saveSelectedCurrency"
+        @update:model-value="saveTypedCostCurrency"
       />
     </div>
     <p

@@ -12,14 +12,6 @@ const props = defineProps<{
 const savedValue = computed(() => props.value ?? '')
 const draftValue = ref(savedValue.value)
 
-let isEditing = false
-let hasUnsavedTyping = false
-
-watch(savedValue, (value, previous) => {
-  if (!hasUnsavedTyping && draftValue.value === previous)
-    draftValue.value = value
-})
-
 const updateDraftIfUnchanged = ({
   snapshot,
   next
@@ -33,39 +25,39 @@ const updateDraftIfUnchanged = ({
 }
 
 const saveChanges = async () => {
-  hasUnsavedTyping = false
-
   const snapshot = draftValue.value
   if (snapshot === savedValue.value) return
 
-  const isStillNamingWish = isEditing && props.type === 'item' && !snapshot
+  const isStillNamingWish = isEditing() && props.type === 'item' && !snapshot
   if (isStillNamingWish) return
 
   try {
     const value = props.type === 'status' ? snapshot || null : snapshot
     const storedValue = (await props.save(value)) ?? ''
-    if (!isEditing) updateDraftIfUnchanged({ snapshot, next: storedValue })
+    if (!isEditing()) updateDraftIfUnchanged({ snapshot, next: storedValue })
   } catch {
-    if (!isEditing) updateDraftIfUnchanged({ snapshot, next: savedValue.value })
+    if (!isEditing())
+      updateDraftIfUnchanged({ snapshot, next: savedValue.value })
   }
 }
 
-const { saveAfterTypingStops, saveNow, cancelPendingSave } =
-  useDebouncedSaveQueue(saveChanges)
+const {
+  saveNow,
+  saveAfterTyping,
+  startEditing,
+  finishEditing,
+  discardTyping,
+  isEditing,
+  hasUnsavedTyping
+} = useDebouncedSaveQueue(saveChanges)
 
-const saveWhileTyping = () => {
-  hasUnsavedTyping = true
-  saveAfterTypingStops()
-}
-
-const finishEditing = () => {
-  isEditing = false
-  saveNow()
-}
+watch(savedValue, (value, previous) => {
+  if (!hasUnsavedTyping() && draftValue.value === previous)
+    draftValue.value = value
+})
 
 const discardChanges = (event: KeyboardEvent) => {
-  cancelPendingSave()
-  hasUnsavedTyping = false
+  discardTyping()
   draftValue.value = savedValue.value
   ;(event.target as HTMLInputElement).blur()
 }
@@ -113,8 +105,8 @@ const statusOptions = claimStatuses.map(
       type="text"
       :aria-label="label"
       class="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-default outline-none placeholder:text-transparent group-hover:placeholder:text-dimmed focus:placeholder:text-dimmed"
-      @focus="isEditing = true"
-      @input="saveWhileTyping"
+      @focus="startEditing"
+      @input="saveAfterTyping"
       @blur="finishEditing"
       @keydown.enter="($event.target as HTMLInputElement).blur()"
       @keydown.escape="discardChanges"

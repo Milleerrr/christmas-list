@@ -1,5 +1,5 @@
 import type { WishCost } from '#shared/types/wish'
-import type { Currency } from '#shared/utils/cost'
+import type { CostAmount } from '#shared/utils/cost'
 
 export const useCostConversion = () => {
   const { selectedCurrency } = useSelectedCurrency()
@@ -23,10 +23,8 @@ export const useCostConversion = () => {
 
   const markAsEstimate = (formattedCost: string) => `≈ ${formattedCost}`
 
-  const formatAsEstimate = (cost: {
-    costInMinorUnits: number
-    costCurrency: Currency
-  }) => markAsEstimate(formatCost(cost.costInMinorUnits, cost.costCurrency))
+  const formatAsEstimate = (cost: CostAmount) =>
+    markAsEstimate(formatCost(cost.costInMinorUnits, cost.costCurrency))
 
   const formatEstimate = (cost: WishCost) => {
     const convertedCost = convertToSelectedCurrency(cost)
