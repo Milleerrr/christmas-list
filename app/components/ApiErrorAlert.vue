@@ -3,7 +3,7 @@ defineProps<{ title: string; error: unknown }>()
 </script>
 
 <template>
-  <div v-snow-surface="`error-alert-${title}`" class="rounded-lg bg-default">
+  <OpaqueBackdrop v-snow-surface="`error-alert-${title}`">
     <UAlert
       :title
       :description="apiErrorMessage(error)"
@@ -11,5 +11,5 @@ defineProps<{ title: string; error: unknown }>()
       color="error"
       variant="subtle"
     />
-  </div>
+  </OpaqueBackdrop>
 </template>
